@@ -61,6 +61,11 @@ export function computeBigFive(emp: Employee, lang: AssessmentLang) {
   out.overall = round1(avg(BIGFIVE_ORDER.map((d) => out[d])))
   return out
 }
+/** Una fonte professionale con almeno un voto. */
+export const hasHardSource = (emp: Employee, k: ApexSourceKey) => Object.values((emp.hard || {})[k] || {}).some((v) => (v || 0) > 0)
+/** Ha un voto professionale finale: Responsabile o Peer (l'autovalutazione da sola non basta). */
+export const hasHardFinal = (emp: Employee) => hasHardSource(emp, 'resp') || hasHardSource(emp, 'peer')
+const hasSoft = (emp: Employee) => Object.values(emp.soft || {}).some((s) => (s?.ottenuto || 0) > 0)
 export function computeHardSummary(emp: Employee, lang: AssessmentLang) {
   const APEX5D_DIMENSIONS = getApex5dDimensions(lang)
   const APEX_SOURCES = [
@@ -74,7 +79,11 @@ export function computeHardSummary(emp: Employee, lang: AssessmentLang) {
       const vals = dim.items.map((it) => (emp.hard[src.key] || {})[it.cod] || 0)
       perSource[src.key] = round1(avg(vals))
     })
-    const mediaTotale = round1(avg(APEX_SOURCES.map((s) => perSource[s.key])))
+    // Protocollo APEX 5D (Roberto, 2026-11-27): media semplice fra Responsabile e Peer;
+    // l'autovalutazione resta visibile (perSource.auto, gap) ma non entra nella media. Una fonte
+    // senza voti non conta; senza Responsabile né Peer la media è 0 (nessun voto finale).
+    const rated = (['resp', 'peer'] as ApexSourceKey[]).filter((k) => hasHardSource(emp, k))
+    const mediaTotale = round1(avg(rated.map((k) => perSource[k])))
     const gapRespAuto = round1(perSource.resp - perSource.auto)
     const gapPeerAuto = round1(perSource.peer - perSource.auto)
     const gapRespPeer = round1(perSource.resp - perSource.peer)
@@ -106,6 +115,10 @@ export function primaryScore(emp: Employee, state: AssessmentState, lang: Assess
   if (m === 'B') return computeHardSummary(emp, lang).apexScore
   const soft = computeSoftSummary(emp, lang).overallOttenuto
   const hard = computeHardSummary(emp, lang).apexScore
+  // Con una sola delle due parti, vale quella (2026-11-27): chi ha solo i voti professionali non
+  // si dimezza per le soft skill che non ha.
+  if (!hasHardFinal(emp) && hasSoft(emp)) return soft
+  if (!hasSoft(emp) && hasHardFinal(emp)) return hard
   return round1(soft * 0.5 + hard * 0.5)
 }
 export function primaryScoreLabel(state: AssessmentState, lang: AssessmentLang): string {
@@ -154,12 +167,16 @@ export function classifyPopulation(state: AssessmentState, lang: AssessmentLang)
 }
 
 export function orgCriticalAreas(state: AssessmentState, lang: AssessmentLang, n = 3) {
+  // Solo chi ha un punteggio nella vista scelta: chi non è valutato (o, in CP, chi ha solo
+  // l'autovalutazione) non entra nella media come uno 0 (2026-11-30).
+  const rated = new Set(evaluatedEmployees(state))
   return areasList(state)
     .map((area) => {
-      const emps = filterByArea(state, area)
+      const emps = filterByArea(state, area).filter((e) => rated.has(e))
       const scores = emps.map((e) => primaryScore(e, state, lang))
       return { area, avg: round1(avg(scores)), count: emps.length }
     })
+    .filter((a) => a.count > 0)
     .sort((a, b) => a.avg - b.avg)
     .slice(0, n)
 }
@@ -268,10 +285,11 @@ export function priorityActions(state: AssessmentState, lang: AssessmentLang): {
 
 // Ported from js/assessment.js's HOME section (~4360-4392, 4750-4776).
 export function orgCriticalRoles(state: AssessmentState, lang: AssessmentLang, n = 3) {
-  const roles = [...new Set(state.employees.map((e) => e.ruolo))]
+  const rated = evaluatedEmployees(state)
+  const roles = [...new Set(rated.map((e) => e.ruolo))]
   return roles
     .map((ruolo) => {
-      const emps = state.employees.filter((e) => e.ruolo === ruolo)
+      const emps = rated.filter((e) => e.ruolo === ruolo)
       const scores = emps.map((e) => primaryScore(e, state, lang))
       return { ruolo, avg: round1(avg(scores)), count: emps.length }
     })
@@ -336,11 +354,15 @@ export function computeAvgMetric(state: AssessmentState, lang: AssessmentLang, t
   return avg(state.employees.map((e) => computeHardSummary(e, lang).apexScore))
 }
 
-/** Chi ha almeno un punteggio (trasversale o professionale): la "persona valutata" della Panoramica. */
+/**
+ * Chi ha un punteggio nella vista scelta: la "persona valutata" della Panoramica e delle pagine dei
+ * risultati. CT: le soft skill; CP: un voto professionale finale (Responsabile o Peer, non la sola
+ * autovalutazione); Completo: l'una o l'altro. Prima contava qualunque punteggio, e in CP chi aveva
+ * solo le soft skill finiva fra i Critici con 0 (2026-11-30).
+ */
 export function evaluatedEmployees(state: AssessmentState): Employee[] {
-  return state.employees.filter(
-    (e) => Object.values(e.soft || {}).some((s) => (s?.ottenuto || 0) > 0) || Object.values(e.hard || {}).some((src) => Object.values(src || {}).some((v) => (v || 0) > 0)),
-  )
+  const m = state.settings?.modulo
+  return state.employees.filter((e) => (m === 'A' ? hasSoft(e) : m === 'B' ? hasHardFinal(e) : hasSoft(e) || hasHardFinal(e)))
 }
 
 /** La data più recente fra quelle che i dati portano (inserimento delle persone, storico delle valutazioni, schede raccolte). `null` se nessun dato ha una data. */

@@ -400,7 +400,7 @@ export async function exportResults(S: State5p): Promise<boolean> {
     ['Azienda', S.company || ''],
     ['Data', today()],
     ['Scala', '0–10 (media dei voti 1–10, un decimale)'],
-    ['Voto', 'media di tutte le valutazioni di dirigenti e colleghi; autovalutazione esclusa'],
+    ['Voto', 'media semplice fra la media del dirigente e la media dei colleghi; autovalutazione esclusa'],
     ['Skill gap', 'voto − valore atteso'],
     ['Differenza', 'autovalutazione − voto'],
     ['Soglie', `gap ≥ 0 raggiunto · da −0,1 a −${(THR - 1) / 10} vicino · ≤ −${THR / 10} da sviluppare`],

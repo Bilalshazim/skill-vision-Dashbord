@@ -10,7 +10,7 @@ const STEPS: [string, string][] = [
   ['Piano.', 'HR prepara il file Excel: elenco nominativi, chi valuta come dirigente, chi valuta come collega, chi si autovaluta. La piattaforma lo importa e controlla nomi, doppioni e coperture.'],
   ['Invio.', 'Ogni valutatore riceve una sola email con la sua scheda 5P: una guida completa (modello, scala con esempi, che cosa osservare per ogni domanda, errori da evitare, domande frequenti) e l’elenco delle persone da valutare.'],
   ['Raccolta.', 'I valutatori rimandano il file delle risposte; HR li carica tutti insieme e vede chi manca.'],
-  ['Media delle valutazioni.', 'Per ogni persona e ogni voce: media di tutte le valutazioni di dirigente e colleghi.'],
+  ['Media delle valutazioni.', 'Per ogni persona e ogni voce: media semplice fra la media del dirigente e la media dei colleghi, con lo stesso peso.'],
   ['Confronto con l’autovalutazione.', 'L’autovalutazione resta visibile ma non entra nella media: si mostra la differenza.'],
   ['Confronto con il Valore Atteso.', 'HR imposta, anche dopo la raccolta, il livello richiesto per ogni voce e per ogni area. Non è visibile ai valutatori.'],
   ['Skill Gap e report.', 'Per ogni persona e ogni voce: voto, valore atteso e distanza (+/−), con il report individuale da usare nel colloquio.'],
@@ -84,14 +84,14 @@ export function MetodoTab({ state }: { state: State5p }) {
         <Panel title="Come si calcola">
           <div className="flex flex-col gap-3 text-app-small">
             <p>Ogni valutatore dà un voto da 1 a 10 a 25 voci, 5 per ogni P. Nei risultati si legge la media su 10, con un decimale, come in «7,2 su 10».</p>
-            <Formula>{`Voto di una voce   = media dei voti di dirigente e colleghi\nVoto di una P      = media delle sue 5 voci\nVoto 5P            = media delle 5 P\nAutovalutazione    = voto dato a sé stessi, fuori dalla media\nDifferenza         = autovalutazione − voto\nSkill Gap          = voto − valore atteso`}</Formula>
+            <Formula>{`Voto di una voce   = (media del dirigente + media dei colleghi) ÷ 2\nVoto di una P      = media delle sue 5 voci\nVoto 5P            = media delle 5 P\nAutovalutazione    = voto dato a sé stessi, fuori dalla media\nDifferenza         = autovalutazione − voto\nSkill Gap          = voto − valore atteso`}</Formula>
             <p className="text-app-caption">
               Esempio: C4 Problem solving riceve 8 dal dirigente e 7, 7, 6, 8 da quattro colleghi. Voto = (8+7+7+6+8)/5 = <B>7,2</B>. Valore atteso 8,0 → <B>Skill Gap −0,8</B>. Se la persona si era data 9 → autovalutazione <B>9,0</B>, differenza <B>+1,8</B>: si percepisce più forte di come la vedono gli altri.
             </p>
             <p className="text-app-caption">
               Ogni scheda pesa uguale, quindi un dirigente e quattro colleghi danno cinque valutazioni dello stesso peso. Lettura dello Skill Gap: <B>0 o più</B> = livello raggiunto · <B>da −0,1 a −0,9</B> = vicino al livello · <B>−1,0 o meno</B> = da sviluppare. Lettura della differenza: entro ±0,9 percezione allineata, da +1,0 si sopravvaluta, da −1,0 si sottovaluta.
             </p>
-            <p className="text-app-caption">Le voci senza voto, comprese quelle segnate «Non so valutare», non entrano nella media. Se una persona è valutata solo da sé stessa non ha un voto finale.</p>
+            <p className="text-app-caption">Le voci senza voto, comprese quelle segnate «Non so valutare», non entrano nella media. Se manca il dirigente o mancano i colleghi vale la fonte che c’è. Se una persona è valutata solo da sé stessa non ha un voto finale.</p>
             <p className="text-app-caption">
               <B>Livelli</B> (su 10): sotto 3,0 Non adeguato · 3,0–4,9 In sviluppo · 5,0–6,9 Adeguato · 7,0–8,9 Avanzato · 9,0 e oltre Eccellente.
             </p>
@@ -194,7 +194,7 @@ export function MetodoTab({ state }: { state: State5p }) {
         </Panel>
         <Panel title="Riservatezza e regole">
           <ul className="grid list-disc gap-2 pl-5 text-app-caption">
-            <li>I colleghi restano anonimi: nel report le loro note compaiono come «Collega» e i voti sono uniti a quelli del dirigente in un&apos;unica media. Con meno di 3 colleghi la piattaforma lo segnala.</li>
+            <li>I colleghi restano anonimi: nel report le loro note compaiono come «Collega» e la loro media pesa quanto quella del dirigente. Con meno di 3 colleghi la piattaforma lo segnala.</li>
             <li>Il Valore Atteso non compare nelle schede dei valutatori: non orienta il giudizio.</li>
             <li>Informativa privacy ai dipendenti (GDPR art. 13) prima della raccolta: scopo, tempi di conservazione, chi vede i dati.</li>
             <li>Il punteggio è un supporto. Decisioni su retribuzione o carriera non vanno prese solo su di esso (GDPR art. 22) e vanno discusse nel colloquio.</li>

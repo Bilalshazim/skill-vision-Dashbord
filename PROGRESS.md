@@ -190,6 +190,46 @@ Roberto: `BACKEND-ONLY-PLAN.md`. Ramo `server-only`.
 
 ## Registro
 
+## 2026-11-30 — Valutazione 5P: il file completo della simulazione di Roberto (Bilal)
+
+- [x] **Importa file Excel** (Piano di valutazione) riconosce il file completo della simulazione (foglio
+      VALUTAZIONI con Tipo, Valutato, Valutatore, A1…E5, più RIEPILOGO PERSONE e VALORI ATTESI) e lo importa
+      tutto insieme, con un'anteprima prima di salvare (`gestione5p/simulation.ts`): persone, piano (chi valuta
+      chi, dalle schede), le 1.577 schede con data, 25 voti e nota (nota generale), valori attesi base e per
+      area (la colonna «effettiva» del foglio; cella vuota → base). In Anagrafica le persone si riconoscono per
+      cognome e nome: le nuove si aggiungono, quelle presenti prendono area, mansione e voti professionali
+      (Responsabile, media dei Peer, Autovalutazione), con lo storico «Valutazione 5P». Il modello a 4 fogli
+      resta com'era. Prima il file completo dava «nomi non riconosciuti»: RIEPILOGO PERSONE veniva letto come
+      elenco e i fogli del questionario come valutatori.
+- [x] **Media finale = (media Responsabile + media Peer) ÷ 2**, autovalutazione fuori (protocollo del file di
+      Roberto). In 5P (`finalMeans`), nelle pagine dei risultati (`computeHardSummary`: prima la media delle 3
+      fonti, autovalutazione compresa) e sul server (`apex.ts`, test aggiornato 2,2 → 3,3). Con la sola
+      autovalutazione nessun voto finale. Testi di Metodo, Risultati ed Excel aggiornati.
+- [x] **Persone valutate secondo la vista** (CT / CP / Completo) e medie per area e mansione solo su di loro:
+      prima chi non aveva un voto (in CP i 9 dirigenti, o chi aveva solo le soft skill) contava 0 e abbassava
+      l'area (Produzione 4,0 invece di 4,6). Con una sola parte (solo soft o solo professionali) il punteggio
+      complessivo è quella parte, non la metà.
+- [x] Il documento 5P e l'importazione dell'anagrafica hanno il limite di 20 MB (il 5P di 1.577 schede ≈ 1 MB).
+- [x] **Rotto e corretto durante la prova**: al primo import in locale il documento 5P è arrivato prima
+      dell'anagrafica riletta, e il collegamento automatico della pagina ha aggiunto le 99 persone nuove una
+      seconda volta. Ora il 5P si sostituisce solo quando l'anagrafica riletta contiene tutti gli importati.
+      Doppioni locali tolti; riprovato da zero: 125 persone, 0 doppioni, 122 collegate.
+- [x] Verificato in locale (http://localhost:5180, Playwright, Acme): anteprima «122 persone · 1577 schede (113
+      del dirigente, 1342 dei colleghi, 122 autovalutazioni) · 113 con voto finale · media finale 5,86 ·
+      autovalutazione media 6,46 · valore atteso 7,02», uguale a RIEPILOGO AREE; tutte e 9 le aree uguali al
+      foglio (calcolo a parte sul file: 5,8633 / 6,4559 / 7,0156). Risultati 5P: 113 con voto, 9 con sola
+      autovalutazione, voto medio 5,9. Report persona AGNESE Valeria: A 5,2 · B 5,4 · C 5,4 · D 5,0 · E 3,6 ·
+      voto 4,9 · autovalutazione 4,5 · «Percezione allineata», come RIEPILOGO PERSONE. Le perdite invisibili in CP:
+      Logistica 4,2 · Sales & Marketing 4,3 · Produzione 4,6 · Fornitori e Qualità 5,3 · Area Commerciale 5,4 ·
+      Risorse Umane 6,4 · Assistenza Clienti 6,7 · Area Tecnica 8,0 · Amministrazione 8,2. Il valore, Il
+      potenziale, Dove intervenire si aprono senza errori. Anteprima a 390px in scuro: nessuno scorrimento.
+- Controlli: audit «Nessun difetto», typecheck (frontend e backend), lint, test frontend 13/13, test backend
+  assessment 36/36, build.
+- [ ] In produzione: Bilal carica il file su Acme da Piano di valutazione → Importa file Excel (dopo il rilascio).
+- [ ] Le 3 persone demo di Acme che non sono nel file restano in Anagrafica (in locale «Area commerciale»
+      minuscolo): da decidere se archiviarle. Eventuali righe sbagliate del primo caricamento in Anagrafica
+      (produzione) vanno guardate a mano: in locale non c'erano.
+
 ## 2026-11-27 (7) — Le sette voci principali dell'indice e il bordo lime su tutte le finestre (Roberto)
 
 - [x] **Indice**: Il valore · Le perdite invisibili · Il potenziale · Dove intervenire (sotto Home) e Confronta

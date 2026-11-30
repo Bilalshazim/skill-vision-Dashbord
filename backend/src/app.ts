@@ -100,9 +100,11 @@ export function createApp() {
     },
   })
   // I documenti di Recruiting hanno un limite loro (recruitingStore/routes.ts).
-  // L'importazione dell'anagrafica manda tutte le persone insieme: un limite suo.
+  // L'importazione dell'anagrafica manda tutte le persone insieme: un limite suo. Anche il documento
+  // della Valutazione 5P: con le schede raccolte di un'azienda intera supera i 2 MB.
   const importBody = express.json({ limit: '20mb' })
-  app.use((req, res, next) => (req.path.startsWith('/api/v1/recruiting-store') ? next() : req.path.endsWith('/employees/import') ? importBody(req, res, next) : jsonBody(req, res, next)))
+  const bigBody = (p: string) => p.endsWith('/employees/import') || p.endsWith('/valutazione-5p')
+  app.use((req, res, next) => (req.path.startsWith('/api/v1/recruiting-store') ? next() : bigBody(req.path) ? importBody(req, res, next) : jsonBody(req, res, next)))
 
   app.use('/health', healthRouter)
   app.use('/api/v1/auth', authRouter)

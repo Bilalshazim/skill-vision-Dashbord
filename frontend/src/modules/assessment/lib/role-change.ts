@@ -1,4 +1,4 @@
-import { activeEmployees, computeHardSummary, primaryScore, tierFor } from '@/modules/assessment/lib/calculations'
+import { activeEmployees, computeHardSummary, hasHardFinal, primaryScore, tierFor } from '@/modules/assessment/lib/calculations'
 import type { AssessmentLang } from '@/modules/assessment/lib/legacy-utils'
 import { getApex5dDimensions, getSoftSkills, round1 } from '@/modules/assessment/lib/legacy-utils'
 import type { AssessmentState, Employee } from '@/modules/assessment/lib/types'
@@ -87,7 +87,7 @@ export type RoleChangeResult = {
   ranked: Candidate[]
 }
 
-const hasHard = (e: Employee) => Object.values(e.hard || {}).some((src) => Object.values(src || {}).some((v) => v > 0))
+const hasHard = (e: Employee) => hasHardFinal(e)
 const hasSoft = (e: Employee, id: string) => e.soft[id] != null && e.soft[id].ottenuto > 0
 
 export function roleRequirements(state: AssessmentState, brief: RoleBrief, lang: AssessmentLang): Pick<RoleChangeResult, 'requirements' | 'hardSource' | 'noSoftProfile'> {

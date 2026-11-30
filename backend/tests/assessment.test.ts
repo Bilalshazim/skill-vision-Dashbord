@@ -218,9 +218,10 @@ describe('Assessment sul server', () => {
         expect(emp.hard.resp).toEqual({ A1: 7, A2: 8 })
         expect(emp.hardEvaluatedBy.peer).toBe('Luca Verdi')
         expect(emp.hardNotes.peer).toEqual({ B2: 'Sempre preciso' })
-        // Stesso calcolo di computeHardSummary(): A = media(3, 6, 0) = 3, B…E = media(0, 6, 0) = 2.
-        expect(emp.hardHistory.at(-1)).toMatchObject({ periodId: 'period_q1', periodLabel: 'Q1 2026', source: 'peer', apexScore: 2.2 })
-        expect(emp.hardHistory.at(-1).dims[0]).toEqual({ code: 'A', name: 'Professionalità', score: 3 })
+        // Stesso calcolo di computeHardSummary(), protocollo APEX 5D: media di Responsabile e Peer,
+        // autovalutazione fuori. A = media(3, 6) = 4,5, B…E = media(0, 6) = 3.
+        expect(emp.hardHistory.at(-1)).toMatchObject({ periodId: 'period_q1', periodLabel: 'Q1 2026', source: 'peer', apexScore: 3.3 })
+        expect(emp.hardHistory.at(-1).dims[0]).toEqual({ code: 'A', name: 'Professionalità', score: 4.5 })
         expect(state.body.evalAssignments[0]).toMatchObject({ status: 'completed' })
         expect(state.body.evaluators).toContain('Luca Verdi')
         expect((await api.get(pub(token))).body).toEqual({ status: 'completed', completedAt: expect.any(String) })

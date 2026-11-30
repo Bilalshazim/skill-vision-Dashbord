@@ -1,4 +1,4 @@
-import { computeHardSummary, evaluatedEmployees } from '@/modules/assessment/lib/calculations'
+import { computeHardSummary, evaluatedEmployees, hasHardFinal } from '@/modules/assessment/lib/calculations'
 import { getSoftSkills, type AssessmentLang } from '@/modules/assessment/lib/legacy-utils'
 import type { AssessmentState, Employee } from '@/modules/assessment/lib/types'
 
@@ -59,7 +59,7 @@ function softTotals(state: AssessmentState, emp: Employee, role: string, ids: st
 }
 
 function hardTotals(emp: Employee, lang: AssessmentLang): Totals {
-  const hasHard = Object.values(emp.hard || {}).some((src) => Object.values(src || {}).some((v) => v > 0))
+  const hasHard = hasHardFinal(emp)
   if (!hasHard) return { got: 0, expected: 0 }
   const dims = computeHardSummary(emp, lang).dims.filter((d) => d.mediaTotale > 0)
   return { got: dims.reduce((n, d) => n + d.mediaTotale, 0), expected: dims.length * HARD_EXPECTED }

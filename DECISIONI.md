@@ -2,6 +2,17 @@
 
 Formato:  — opzioni, cosa cambia, raccomandazione, opzione presa.
 
+## La simulazione completa delle 5P e la media Responsabile + Peer · 2026-11-30
+
+- **Media finale**: il file di Roberto (LEGGIMI SIMULAZIONE) dice «media semplice tra la media del Responsabile e la media dei Peer, come previsto dalla piattaforma». La piattaforma invece faceva la media piatta di tutte le schede di dirigente e colleghi (decisione del 2026-10-09): con 1 dirigente e 12 colleghi il dirigente pesava 1/13, non 1/2. Sui dati del file la media piatta dà 6,01, il protocollo 5,86 (il numero di RIEPILOGO AREE). Opzioni: (a) protocollo del file ovunque; (b) lasciare la media piatta. Presa (a), su richiesta esplicita di Bilal: sostituisce la decisione del 2026-10-09 nel 5P, nelle pagine dei risultati e sul server. **Da confermare a Roberto** che è il calcolo che vuole anche fuori dalla simulazione.
+- **Le pagine dei risultati usavano anche l'autovalutazione** (media delle tre fonti): ora la escludono, come il 5P. Chi ha solo l'autovalutazione non ha voto professionale.
+- **«Persona valutata» secondo la vista**: in CP conta chi ha un voto professionale finale, in CT chi ha le soft skill, in Completo l'una o l'altro; le medie per area e mansione solo su di loro. Prima chi non aveva un voto contava 0.
+- **Una parte sola**: in Completo, chi ha solo le soft skill o solo i voti professionali ha come punteggio quella parte (prima la metà: 5,9 diventava 2,95 e la persona finiva fra i Critici).
+- **Riconoscimento in Anagrafica per cognome e nome**: il file non ha email. Opzioni: (a) nome e cognome; (b) aggiungere sempre. Presa (a): chi è già presente si aggiorna (area, mansione, voti professionali; soft skill, RAL e il resto restano). Qualifica (Dirigente/Quadro/Impiegato) va nel Livello CCNL solo se è vuoto.
+- **Valori attesi**: il foglio ha i valori inseriti (alcune aree con le maiuscole diverse, alcune celle vuote) e il blocco «Valore atteso effettivo per area», già completato con la base. Si legge l'ultima colonna con il nome dell'area, cioè quella effettiva. Il confronto del gruppo ora ignora le maiuscole.
+- **Nota della scheda**: una per scheda, non per voce: entra come «Nota generale» (chiave `GEN`, già prevista dal report).
+- **Chi non è nel file non si archivia** (come nell'importazione dell'anagrafica): «esattamente 122 persone» vale per il piano 5P, non per l'Anagrafica. Le altre persone di Acme restano finché non si decide.
+
 ## Le sette voci principali e il bordo lime su tutte le finestre (Roberto, 27/11) · 2026-11-27
 
 - **Maiuscolo sulle sette voci principali dell'indice**: eccezione esplicita del cliente alla regola 8 (sostituisce quella del 26/11 su «VALORI COMPLESSIVI»). Il maiuscolo si applica al testo nel componente dell'indice (`mainLabel` in `AssessmentNav.tsx`), non con la classe `uppercase`: così l'audit non ha eccezioni da escludere e nei dati, nel percorso e nei titoli il nome resta minuscolo.

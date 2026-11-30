@@ -28,7 +28,7 @@ const CAPTION: Record<ResMode, string> = {
 }
 const GAP_CELL = { raggiunto: 'surface-success', vicino: 'surface-warning', 'da-sviluppare': 'surface-danger' } as const
 
-// 5 · Risultati. Voto di ogni P = media di tutte le valutazioni di dirigente e
+// 5 · Risultati. Voto di ogni P = media fra la media del dirigente e quella dei
 // colleghi; l'autovalutazione è a parte. La tabella mostra, a scelta, il voto,
 // lo skill gap o la differenza con l'autovalutazione. Un clic su una riga apre
 // il report della persona.
@@ -87,7 +87,7 @@ export function RisultatiTab({ state, update, toast, onOpen }: { state: State5p;
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-96">
             <h3 className="text-app-section text-foreground">Risultati</h3>
-            <Note className="mt-1 max-w-3xl">Voto di ogni P = media di tutte le valutazioni ricevute da dirigente e colleghi. L&apos;autovalutazione è mostrata a parte e non entra nella media.</Note>
+            <Note className="mt-1 max-w-3xl">Voto di ogni P = media semplice fra la media del dirigente e la media dei colleghi. L&apos;autovalutazione è mostrata a parte e non entra nella media.</Note>
           </div>
           <Button
             onClick={async () => {

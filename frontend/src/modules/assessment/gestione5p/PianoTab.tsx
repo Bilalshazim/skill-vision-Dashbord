@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Note } from '@/components/patterns/Note'
 import { StatCard } from '@/components/patterns/StatCard'
@@ -43,6 +43,12 @@ import {
 } from '@/modules/assessment/gestione5p/model'
 import { useAssessment } from '@/modules/assessment/lib/AssessmentContext'
 import { type PickItem, PersonPicker } from '@/modules/assessment/gestione5p/PersonPicker'
+import { type Simulation, isSimulationWorkbook, readSimulation, simulationEmployees } from '@/modules/assessment/gestione5p/simulation'
+import { addNewEmployee } from '@/modules/assessment/lib/new-employee'
+import { errorReason } from '@/modules/assessment/lib/server-sync'
+import { assessmentApi } from '@/lib/api/assessment'
+import { fmtDec } from '@/lib/format'
+import { useQueryClient } from '@tanstack/react-query'
 
 type Update = (fn: (s: State5p) => State5p) => void
 type Picker = { role?: SourceKey; title: string; sub?: string; sugLabel?: string; q?: string; items: (s: State5p) => PickItem[]; onPick: (v: string) => void }
@@ -80,7 +86,9 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
   const [picker, setPicker] = useState<Picker | null>(null)
   const [q, setQ] = useState('')
   const [confirm, confirmDialog] = useConfirm()
-  const { state: assessment, company: activeCompany } = useAssessment()
+  const { state: assessment, company: activeCompany, ui } = useAssessment()
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState(false)
 
   // Il modello del piano con l'elenco nominativi già compilato da tutta l'anagrafica in organico
   // (Roberto, 2026-11-27: «mandami un Excel con tutti i nominativi, preparo la simulazione delle 5P,
@@ -111,12 +119,19 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
   const nEval = new Set(state.plan.map((x) => toks(x.valutatore).sort().join(' '))).size
 
   async function onFile(f: File) {
-    if (!state.demo && state.plan.some((x) => x.tipo !== 'AUTO')) {
-      const ok = await confirm({ title: 'Sostituire il piano attuale?', description: `Il piano viene sostituito con ${f.name}. Valutazioni raccolte, email e valori attesi restano.`, confirmLabel: 'Sì, sostituisci', destructive: true })
-      if (!ok) return
-    }
     try {
       const { X, wb } = await readWorkbook(f)
+      // Il file completo della simulazione (VALUTAZIONI + VALORI ATTESI): piano, schede, valori
+      // attesi e voti di ogni persona insieme, con un'anteprima prima di salvare.
+      if (isSimulationWorkbook(X, wb)) {
+        const sim = readSimulation(X, wb, f.name, state)
+        if ('error' in sim) return toast(sim.error)
+        return void importSimulation(sim)
+      }
+      if (!state.demo && state.plan.some((x) => x.tipo !== 'AUTO')) {
+        const ok = await confirm({ title: 'Sostituire il piano attuale?', description: `Il piano viene sostituito con ${f.name}. Valutazioni raccolte, email e valori attesi restano.`, confirmLabel: 'Sì, sostituisci', destructive: true })
+        if (!ok) return
+      }
       const r = importPlan(X, wb, f.name, state)
       if ('error' in r) {
         toast(r.error)
@@ -129,6 +144,64 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
       toast(`File non leggibile: ${e instanceof Error ? e.message : ''}`)
     }
   }
+  // Anteprima (nessun salvataggio), poi conferma: i dipendenti con i voti professionali vanno sul
+  // server tutti insieme, si rilegge l'anagrafica e solo allora si sostituisce il documento 5P con
+  // le persone già collegate, così il collegamento automatico non crea doppioni.
+  async function importSimulation(sim: Simulation) {
+    const r = sim.report
+    const emps = simulationEmployees(assessment, sim, addNewEmployee)
+    const f1 = (v: number | null) => (v == null ? '–' : fmtDec(v, 2))
+    const ok = await confirm({
+      title: 'Importare la simulazione completa?',
+      confirmLabel: 'Importa',
+      destructive: state.plan.length > 0 || state.evals.length > 0,
+      description: (
+        <span className="flex flex-col gap-2 text-left">
+          <span>
+            {r.file}: {plural(r.people, 'persona', 'persone')} · {plural(r.rows, 'scheda', 'schede')} ({r.byType.DIR} del dirigente, {r.byType.PEER} dei colleghi, {r.byType.AUTO} autovalutazioni) · valori attesi per {plural(Object.keys(sim.state.exp.groups).length, 'area', 'aree')}.
+          </span>
+          <span>
+            Controllo, come in RIEPILOGO AREE: {r.evaluated} persone con voto finale · media finale {f1(r.mediaFinale)} · autovalutazione media {f1(r.autoMedia)} · valore atteso {f1(r.atteso)}.
+          </span>
+          {r.onlySelf.length ? <span>{plural(r.onlySelf.length, 'persona ha', 'persone hanno')} solo l’autovalutazione e nessun voto finale: {r.onlySelf.join(', ')}.</span> : null}
+          {r.problems.length ? <span>Da controllare: {r.problems.slice(0, 5).join(' · ')}{r.problems.length > 5 ? ` e altri ${r.problems.length - 5}` : ''}.</span> : null}
+          <span>
+            Piano, schede raccolte e valori attesi di oggi vengono sostituiti. In Anagrafica: {plural(emps.creates.length, 'persona nuova', 'persone nuove')}, {plural(emps.updates.length, 'aggiornata', 'aggiornate')} con area, mansione e voti professionali; le altre persone non cambiano.
+          </span>
+        </span>
+      ),
+    })
+    if (!ok || !activeCompany) return
+    setBusy(true)
+    try {
+      await assessmentApi.importEmployees(activeCompany.id, [...emps.creates, ...emps.updates], emps.roleProfiles)
+      await queryClient.invalidateQueries({ queryKey: ['assessment', 'state', activeCompany.id] })
+      // Il documento 5P si sostituisce solo quando l'anagrafica riletta contiene tutti i dipendenti
+      // importati (effetto qui sotto): prima, il collegamento automatico della pagina non li
+      // troverebbe e li aggiungerebbe una seconda volta.
+      setPending({
+        s: edit(sim.state, (d) => {
+          d.people.forEach((p) => (p.empId = emps.links.get(p.id)))
+          d.company = activeCompany.name || d.company
+        }),
+        ids: [...emps.links.values()],
+        msg: `Simulazione importata: ${plural(r.people, 'persona', 'persone')}, ${plural(r.rows, 'scheda', 'schede')}`,
+      })
+    } catch (err) {
+      toast(`Importazione non riuscita: ${errorReason(err, ui.serverOffline)}. Niente è stato salvato nel piano.`)
+      setBusy(false)
+    }
+  }
+  const [pending, setPending] = useState<{ s: State5p; ids: string[]; msg: string } | null>(null)
+  useEffect(() => {
+    if (!pending) return
+    const have = new Set(assessment.employees.map((e) => e.id))
+    if (!pending.ids.every((id) => have.has(id))) return
+    update(() => pending.s)
+    toast(pending.msg)
+    setPending(null)
+    setBusy(false)
+  }, [pending, assessment.employees, update, toast])
   function pickValutato(ev: string, tipo: SourceKey) {
     setPicker({
       role: tipo,
@@ -202,7 +275,7 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
             </Note>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => fileRef.current?.click()}>Importa file Excel</Button>
+            <Button onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Importazione in corso…' : 'Importa file Excel'}</Button>
             <Button variant="outline" onClick={exportWithAnagrafica}>
               Scarica modello con l&apos;anagrafica
             </Button>

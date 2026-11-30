@@ -435,7 +435,7 @@ function headerIndex(rows: Row[]) {
   }
   return h
 }
-function splitFull(s: string): [string, string] {
+export function splitFull(s: string): [string, string] {
   const w = camelSplit(repairName(s)).split(' ').filter(Boolean)
   const isUp = (x: string) => /\p{L}/u.test(x) && x === x.toUpperCase()
   const up = w.filter(isUp)
@@ -671,11 +671,21 @@ function importExpected(S: State5p, rows: Row[]) {
 }
 
 // ---------- calcolo ----------
-// Il calcolo unico (decisioni del 2026-10-09): media di ogni voce sulle schede
-// date → media delle voci di ogni P → media delle cinque P. Con le schede di
-// Dirigente e Colleghi insieme, una per una e senza pesi, è il voto;
-// l'autovalutazione resta fuori e si mostra a parte.
+// Il calcolo unico: media di ogni voce sulle schede date → media delle voci di ogni P →
+// media delle cinque P. Protocollo APEX 5D di Roberto (simulazione del 2026-11-27, sostituisce
+// la media piatta del 2026-10-09): il voto di una voce è la media semplice fra la media del
+// Dirigente e la media dei Colleghi, quindi le due fonti pesano uguale qualunque sia il numero
+// dei colleghi. Se manca una delle due fonti vale quella che c'è; con la sola autovalutazione
+// non c'è voto finale. L'autovalutazione resta fuori e si mostra a parte.
 type Means = { it: Record<string, number | null>; P: Record<string, number | null>; T: number | null }
+/** Media Dirigente + media Colleghi, voce per voce, con lo stesso peso (protocollo APEX 5D). */
+export function finalMeans(evs: Eval5p[]): Means {
+  const dir = pMeans(evs.filter((e) => e.tipo === 'DIR'))
+  const peer = pMeans(evs.filter((e) => e.tipo === 'PEER'))
+  const it = Object.fromEntries(CODES.map((c) => [c, mean([dir.it[c], peer.it[c]])])) as Means['it']
+  const P = Object.fromEntries(PS.map((x) => [x.k, mean(CODES.filter((c) => c[0] === x.k).map((c) => it[c]))])) as Means['P']
+  return { it, P, T: mean(PS.map((x) => P[x.k])) }
+}
 export function pMeans(evs: Eval5p[]): Means {
   const it = Object.fromEntries(CODES.map((c) => [c, mean(evs.map((e) => e.scores[c] ?? null))])) as Means['it']
   const P = Object.fromEntries(PS.map((x) => [x.k, mean(CODES.filter((c) => c[0] === x.k).map((c) => it[c]))])) as Means['P']
@@ -684,7 +694,9 @@ export function pMeans(evs: Eval5p[]): Means {
 /** Il valore atteso di una voce: prima quello del gruppo, poi quello di base. */
 export function expOf(s: State5p, gruppo: string | undefined, code: string): { value: number; from: 'group' | 'base' } | null {
   const g = (gruppo || '').trim()
-  const gv = g ? s.exp.groups[g]?.[code] : undefined
+  // Il gruppo si riconosce anche con le maiuscole diverse («Assistenza clienti» / «Assistenza Clienti»).
+  const gk = g ? (s.exp.groups[g] ? g : Object.keys(s.exp.groups).find((k) => k.toLowerCase() === g.toLowerCase())) : undefined
+  const gv = gk ? s.exp.groups[gk]?.[code] : undefined
   if (gv != null) return { value: gv, from: 'group' }
   const bv = s.exp.base[code]
   return bv != null ? { value: bv, from: 'base' } : null
@@ -700,7 +712,7 @@ export function resultOf(s: State5p, p: Person): Result {
   const has = (e: Eval5p) => Object.keys(e.scores || {}).length > 0
   const oth = ev.filter((e) => e.tipo !== 'AUTO' && has(e))
   const au = ev.filter((e) => e.tipo === 'AUTO' && has(e))
-  const fo = pMeans(oth)
+  const fo = finalMeans(oth)
   const fa = pMeans(au)
   const it = Object.fromEntries(CODES.map((c) => [c, { o: fo.it[c], a: fa.it[c], x: expOf(s, p.gruppo, c)?.value ?? null, n: oth.filter((e) => e.scores[c] != null).length }])) as Result['it']
   const P = Object.fromEntries(
