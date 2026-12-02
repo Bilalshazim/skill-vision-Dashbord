@@ -6,6 +6,8 @@ import { CompletionRing } from '@/components/patterns/CompletionRing'
 import { DataTable } from '@/components/patterns/DataTable'
 import { EuroFigure, TextLink } from '@/components/patterns/EuroFigure'
 import { HoverHighlightCard } from '@/components/patterns/HoverHighlightCard'
+import { ListReadingControls } from '@/components/patterns/ListReadingControls'
+import { type ListReading, readList } from '@/lib/read-list'
 import { InfoTip } from '@/components/patterns/InfoTip'
 import { ResultsPage } from '@/components/patterns/ResultsPage'
 import { ScoreGauge } from '@/components/patterns/ScoreGauge'
@@ -34,11 +36,20 @@ export default function IlValorePage() {
   const [drawerId, setDrawerId] = useState<string | null>(null)
   const [openPeople, setOpenPeople] = useState(false)
   const [openSkills, setOpenSkills] = useState(false)
+  // Sopra l'elenco delle persone: ordine alfabetico, ranking e ricerca per nominativo (2026-12-01).
+  const [reading, setReading] = useState<ListReading>('rank')
+  const [query, setQuery] = useState('')
   const { res, data, win, theme, crumbs, home, demoNote } = useAssessmentResults('il-valore')
   const roi = useRoi()
   const index = data.index ?? 0
   // Lo skill-gap mancante: il gap medio senza segno. Se in media si supera l'atteso non manca niente.
   const gapMissing = Math.max(0, -(data.gapMedio ?? 0))
+  const rankOf = new Map(data.ranked.map((r, i) => [r.e.id, i + 1]))
+  const people = readList(data.ranked, reading, { sortName: (r) => `${r.e.cognome} ${r.e.nome}`, searchName: (r) => `${r.e.nome} ${r.e.cognome} ${r.e.cognome} ${r.e.nome}`, query })
+  const skillGroups = [
+    { key: 'soft', title: res.valoreSkillSoft, rows: data.skillValues.soft },
+    { key: 'hard', title: res.valoreSkillHard, rows: data.skillValues.hard },
+  ].filter((g) => g.rows.length)
   return (
     <ResultsPage
       actions={<AssessmentModeSwitch />}
@@ -101,7 +112,7 @@ export default function IlValorePage() {
                 </Button>
               </div>
               <div className="flex justify-center md:justify-start">
-                {data.skillValues.length ? (
+                {skillGroups.length ? (
                   <Button variant="outline" className="group" aria-expanded={openSkills} aria-controls={openSkills ? 'valore-competenze' : undefined} data-state={openSkills ? 'open' : 'closed'} onClick={() => setOpenSkills((v) => !v)}>
                     {res.valoreSkillsToggle}
                     <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
@@ -118,13 +129,15 @@ export default function IlValorePage() {
                     <p className="label-mono text-muted-foreground">{res.valorePeopleTitle}</p>
                     <p className="text-app-small text-muted-foreground">{res.valorePeopleSub(data.ranked.length)} {res.listOpenHint}</p>
                   </div>
+                  <ListReadingControls value={reading} onChange={setReading} search={{ value: query, onChange: setQuery }} />
                   <DataTable
-                    rows={data.ranked}
+                    rows={people}
                     getRowId={(r) => r.e.id}
                     rowLabel={(r) => `${r.e.nome} ${r.e.cognome}`}
                     onRowClick={(r) => setDrawerId(r.e.id)}
+                    empty={<p className="text-app-small text-muted-foreground">{res.valoreNoMatch}</p>}
                     columns={[
-                      { key: 'rank', header: res.colRank, nowrap: true, cell: (r) => data.ranked.indexOf(r) + 1 },
+                      { key: 'rank', header: res.colRank, nowrap: true, cell: (r) => rankOf.get(r.e.id) },
                       { key: 'name', header: res.colPerson, cell: (r) => `${r.e.nome} ${r.e.cognome}` },
                       { key: 'role', header: res.colRole, emphasis: 'muted', truncate: 'md', cell: (r) => r.e.ruolo || r.e.mansione || '—' },
                       { key: 'area', header: res.colArea, emphasis: 'muted', cell: (r) => r.e.area || '—' },
@@ -137,7 +150,7 @@ export default function IlValorePage() {
               </CollapsibleContent>
             </Collapsible>
             ) : null}
-            {data.skillValues.length && openSkills ? (
+            {skillGroups.length && openSkills ? (
               <Collapsible open>
                 <CollapsibleContent id="valore-competenze">
                   <Card className="gap-3">
@@ -145,19 +158,25 @@ export default function IlValorePage() {
                       <span className="label-mono text-muted-foreground">{res.valoreSkillTitle}</span>
                       <InfoTip label={res.valoreSkillTitle}>{res.valoreSkillHint}</InfoTip>
                     </p>
-                    <CategoryBars
-                      title={res.valoreSkillTitle}
-                      orientation="horizontal"
-                      compact
-                      hoverHighlight
-                      valueMax={120}
-                      format={pct}
-                      series={[
-                        { key: 'value', label: res.indexLabel },
-                        { key: 'atteso', label: res.cmpReference, reference: true },
-                      ]}
-                      rows={data.skillValues.map((r) => ({ label: r.label, values: { value: r.value, atteso: 100 } }))}
-                    />
+                    {/* Trasversali e professionali (le 5P) in due blocchi separati, ognuno con il suo titolo (2026-12-01). */}
+                    {skillGroups.map((g) => (
+                      <section key={g.key} className="flex flex-col gap-2 border-t border-border pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+                        <h3 className="text-app-body font-semibold text-foreground">{g.title}</h3>
+                        <CategoryBars
+                          title={g.title}
+                          orientation="horizontal"
+                          compact
+                          hoverHighlight
+                          valueMax={120}
+                          format={pct}
+                          series={[
+                            { key: 'value', label: res.indexLabel },
+                            { key: 'atteso', label: res.cmpReference, reference: true },
+                          ]}
+                          rows={g.rows.map((r) => ({ label: r.label, values: { value: r.value, atteso: 100 } }))}
+                        />
+                      </section>
+                    ))}
                     <TextLink link={{ label: res.valoreSeeAll, to: '/assessment/valore' }} />
                   </Card>
                 </CollapsibleContent>

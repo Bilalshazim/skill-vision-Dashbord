@@ -11,7 +11,7 @@ import { useAssessmentResults } from '@/modules/assessment/lib/use-results'
 // 04 · Dove intervenire (CLAUDE.md, Fase 6; Decisioni di Roberto del 2026-11-26).
 // 1 · La situazione oggi: due finestre, Personale da potenziare (la fascia Da potenziare) e
 // Personale complesso (la fascia Critici), con quante persone, la quota sulle persone valutate e
-// l'elenco dal punteggio più basso. Tolti i punti 2 (Da seguire subito, Colloqui di restituzione,
+// l'elenco con la scelta «Ordine alfabetico / Ranking» (2026-12-01; il ranking dal punteggio più alto). Tolti i punti 2 (Da seguire subito, Colloqui di restituzione,
 // Mansione da cui partire) e 3 (L'impatto in euro). «Cosa ti suggeriamo di fare» resta, con il
 // link alla Panoramica, e sotto i tre blocchi spostati dalla Panoramica: Da fare adesso, Dove si
 // perde valore, Le persone fascia per fascia.
@@ -22,14 +22,15 @@ export default function DoveIntervenirePage() {
   const staffWindow = (list: typeof data.byTier.sviluppo, title: string, caption: string) => (
     <MetricListCard
       hover
+      sortable
       title={title}
       value={res.countPct(list.length, pctOf(list.length))}
       caption={caption}
-      listTitle={res.listBandLow(title)}
+      listTitle={title}
       listSub={res.listOpenHint}
       items={[...list]
-        .sort((a, b) => a.score - b.score)
-        .map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, meta: r.e.ruolo || r.e.mansione || undefined, value: res.winOutOf10(fmt1it(r.score)), onClick: () => setDrawerId(r.e.id) }))}
+        .sort((a, b) => b.score - a.score)
+        .map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, sortName: `${r.e.cognome} ${r.e.nome}`, meta: r.e.ruolo || r.e.mansione || undefined, value: res.winOutOf10(fmt1it(r.score)), onClick: () => setDrawerId(r.e.id) }))}
       emptyText={res.nobody}
     />
   )

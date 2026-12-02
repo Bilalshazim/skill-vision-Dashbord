@@ -95,6 +95,34 @@ describe('Assessment sul server', () => {
     expect(state.body.employees[0].assenzeProgrammate).toEqual([{ dal: '2026-05-01', al: '2026-05-10', category: 'altro' }])
   })
 
+  it('la pulizia contro il file unisce i doppioni, corregge i nomi sporcati e archivia chi non è nel file', async () => {
+    const mk = (id: string, nome: string, cognome: string, extra: Record<string, unknown> = {}) =>
+      putEmployee(admin, fx.company.id, { ...legacyEmployee, id, nome, cognome, email: '', responsabileId: undefined, soft: {}, hard: { resp: {}, peer: {}, auto: {} }, hardHistory: [], softHistory: [], assenzeProgrammate: [], ...extra })
+    await mk('emp_keep001', 'Elisa', 'Costa', { soft: { ma1: { ottenuto: 7, atteso: 7 } } })
+    await mk('emp_dup0001', 'ELISA', 'COSTA', { hard: { resp: { A1: 6 }, peer: {}, auto: {} } })
+    await mk('emp_dirty01', 'Assistenza Clienti', 'COSTA Elisa')
+    await mk('emp_swap001', 'Rossi', 'Mario', { area: 'Produzione' })
+    await mk('emp_out0001', 'Bilal', 'Ahmad')
+    const body = { people: [{ cognome: 'COSTA', nome: 'Elisa' }, { cognome: 'ROSSI', nome: 'Mario' }], context: ['Assistenza Clienti'], archiveOthers: true }
+    const dry = await api.post(`${base(fx.company.id)}/employees/reconcile`).set(authHeader(admin)).send({ ...body, dryRun: true })
+    expect(dry.status).toBe(200)
+    expect(dry.body).toMatchObject({ matched: 2, merged: 2, archivedOthers: 1 })
+    expect(await prisma.employee.count({ where: { companyId: fx.company.id } })).toBe(5)
+    const run = await api.post(`${base(fx.company.id)}/employees/reconcile`).set(authHeader(admin)).send(body)
+    expect(run.body).toMatchObject({ matched: 2, merged: 2, archivedDups: 0, archivedOthers: 1 })
+    const state = await api.get(`${base(fx.company.id)}/state`).set(authHeader(admin))
+    const active = state.body.employees.filter((e: { archived: unknown }) => !e.archived)
+    expect(active.map((e: { id: string }) => e.id).sort()).toEqual(['emp_keep001', 'emp_swap001'])
+    const costa = active.find((e: { id: string }) => e.id === 'emp_keep001')
+    // Il dipendente che resta tiene le sue soft skill e prende i voti professionali del doppione.
+    expect(costa.soft).toEqual({ ma1: { ottenuto: 7, atteso: 7 } })
+    expect(costa.hard.resp).toEqual({ A1: 6 })
+    expect(state.body.employees.find((e: { id: string }) => e.id === 'emp_out0001').archived).toMatchObject({ reason: 'altro' })
+    // Una seconda pulizia non trova più niente da fare.
+    const again = await api.post(`${base(fx.company.id)}/employees/reconcile`).set(authHeader(admin)).send(body)
+    expect(again.body).toMatchObject({ merged: 0, renamed: 0, archivedOthers: 0 })
+  })
+
   it('un salvataggio successivo sostituisce punteggi e storico, senza doppioni', async () => {
     await putEmployee(admin, fx.company.id, legacyEmployee)
     const changed = { ...legacyEmployee, soft: { ma1: { ottenuto: 9, atteso: 7 } }, softHistory: [], archived: { reason: 'pensione', note: 'Fine carriera', date: '2026-09-30' } }

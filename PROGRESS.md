@@ -190,6 +190,48 @@ Roberto: `BACKEND-ONLY-PLAN.md`. Ramo `server-only`.
 
 ## Registro
 
+## 2026-12-02 — Decisioni di Roberto del 2026-12-01: pulizia dell'anagrafica, ordinamento, atteso per area, matrice (Bilal)
+
+- [x] **Anagrafica · un nominativo, un dipendente.** Nuova rotta `POST …/employees/reconcile` (`backend/src/modules/
+      assessment/reconcile.ts`), in una transazione: ogni persona del file si riconosce per società + nominativo
+      normalizzato (maiuscole, accenti e ordine di cognome e nome non contano; accettato anche un nome sporcato da
+      parole di area, mansione o qualifica, «Assistenza Clienti COSTA Elisa»). Per ogni persona resta un dipendente:
+      i doppioni gli passano punteggi, schede, storico, assenze, assegnazioni e inviti e si cancellano (se due righe
+      piene della stessa voce non si possono unire, il doppione si archivia); nomi sporcati o invertiti si
+      correggono; chi non è nel file si archivia, non si cancella. Con `dryRun` solo i conti.
+- [x] **Importa file Excel** (file completo della simulazione): l'anteprima mostra la pulizia (doppioni uniti, nomi
+      corretti, persone fuori dal file archiviate), poi pulizia → anagrafica riletta → importazione. Il file a 4
+      fogli (ELENCO NOMINATIVI, VALUTATORI DIRIGENTI, VALUTATORI PEER, AUTOVALUTAZIONI) unisce i doppioni dei suoi
+      nominativi prima di collegarli, senza archiviare nessuno (un piano può riguardare solo una parte dell'azienda).
+- [x] **Il ruolo prima del nome**: veniva dai dati, non dalla pagina. Il caricamento sbagliato del file completo
+      (prima del 30/11) leggeva RIEPILOGO PERSONE come elenco e salvava l'area nel nome («Assistenza Clienti COSTA
+      Elisa»). La pulizia corregge quei nomi; la pagina mostra già solo il nominativo.
+- [x] Prova in locale su Acme con 5 righe sporche aggiunte (130 dipendenti): anteprima «4 doppioni uniti · 4 persone
+      non presenti nel file archiviate»; dopo l'importazione 122 attivi, nessun nominativo doppio, 5P con 122
+      persone collegate e 1.577 schede. Seconda importazione dello stesso file: nessuna pulizia, sempre 122.
+      Test del backend: 37/37 (nuovo test della pulizia).
+- [x] **Il valore**: sopra «Le persone valutate» Ordine alfabetico · Per ranking · ricerca Per nominativo
+      (`ListReadingControls`, nuovo pattern; il numero resta la posizione nel ranking). «Le competenze valutate» in
+      due blocchi: Competenze trasversali e Competenze professionali · le 5P (A · Professionalità … E · Potenziale).
+      Provato: ranking 1 Ludovica Altai; A–Z parte da Agnese (80); «agnese» → una riga; «zzzz» → «Nessuna persona…».
+- [x] **Le perdite invisibili**: il segno tratteggiato è il valore atteso dell'area (VALORI ATTESI del piano 5P,
+      media delle 25 voci: colonna dell'area, altrimenti Base; in CT l'atteso delle soft skill delle persone), non
+      più 7,0 per tutte; in fondo alla barra «−3,0 · atteso 7,2». In CP: Assistenza Clienti 7,0, Area Tecnica 6,9,
+      Logistica 7,2 — come RIEPILOGO AREE (6,98 · 6,912 · 7,192).
+- [x] **Il potenziale** (Top Talent, Alto potenziale, Nella norma) e **Dove intervenire** (Personale da potenziare,
+      Personale complesso): nell'elenco «Vedi elenco» la scelta Ordine alfabetico / Per ranking (MetricListCard
+      `sortable`). In Dove intervenire il ranking ora parte dal punteggio più alto, come altrove.
+- [x] **Mappa del capitale umano · matrice**: simboli più grandi (raggio 8 invece di 5, altezza 384px); quattro zone
+      con il confine sull'atteso 7,0; in alto a destra scelta all'apertura ed evidenziata; si cambia con i quattro
+      pulsanti o con un clic nella matrice; sotto, l'elenco delle persone della zona (clic → scheda). Verificato in
+      scuro e in chiaro.
+- [x] **Rotto e corretto durante la prova**: nelle pagine dei risultati entravano anche gli archiviati (dopo la
+      pulizia la riga «Area commerciale» dei vecchi dati demo restava nel grafico). `evaluatedEmployees` ora conta
+      solo chi è in organico.
+- [ ] **In produzione da fare (Bilal)**: su Acme, Piano di valutazione → Importa file Excel con il file di Roberto;
+      l'anteprima deve dire quanti doppioni unisce e quante persone archivia (dai 261 nominativi ai 122). Non
+      provato in produzione: i rilasci sono fermi.
+
 ## 2026-11-30 — Valutazione 5P: il file completo della simulazione di Roberto (Bilal)
 
 - [x] **Importa file Excel** (Piano di valutazione) riconosce il file completo della simulazione (foglio

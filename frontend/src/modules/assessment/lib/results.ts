@@ -1,4 +1,4 @@
-import { areaLabel, evaluatedEmployees, orgCriticalAreas, orgCriticalRoles, primaryScore, roleCoveragePct, roleLabel, tierFor, worstCompetenza } from '@/modules/assessment/lib/calculations'
+import { areaLabel, computeSoftSummary, evaluatedEmployees, hasHardFinal, hasSoft, orgCriticalAreas, orgCriticalRoles, primaryScore, roleCoveragePct, roleLabel, tierFor, worstCompetenza } from '@/modules/assessment/lib/calculations'
 import { getSoftSkills, round1, type AssessmentLang } from '@/modules/assessment/lib/legacy-utils'
 import { areaValues, orgValue, personIndex, roleValues, skillValues } from '@/modules/assessment/lib/role-index'
 import { TIER_ORDER, type TierKey } from '@/modules/assessment/lib/tier-display'
@@ -25,7 +25,29 @@ export const INTERVENTI: { key: 'training' | 'coaching' | 'reorg' | 'talent'; ti
   { key: 'talent', tier: 'top' },
 ]
 
-export function assessmentResults(state: AssessmentState, lang: AssessmentLang) {
+/**
+ * Il valore atteso delle competenze professionali di un'area, dai VALORI ATTESI del piano 5P
+ * (la colonna dell'area, altrimenti Base). `null`: il piano non lo dice, vale l'atteso 7,0.
+ */
+export type HardTargetOf = (area: string) => number | null
+
+/**
+ * L'atteso di una persona sulla scala 1–10, nella vista scelta e con la stessa regola del
+ * punteggio (primaryScore): trasversali, l'atteso delle sue soft skill; professionali, quello
+ * della sua area; Completo, la media dei due, o quello della sola parte che ha.
+ */
+export function personExpected(e: Employee, state: AssessmentState, lang: AssessmentLang, hardTarget?: HardTargetOf): number {
+  const m = state.settings.modulo
+  const soft = computeSoftSummary(e, lang).overallAtteso || ATTESO
+  const hard = hardTarget?.(e.area) ?? ATTESO
+  if (m === 'A') return soft
+  if (m === 'B') return hard
+  if (!hasHardFinal(e) && hasSoft(e)) return soft
+  if (!hasSoft(e) && hasHardFinal(e)) return hard
+  return (soft + hard) / 2
+}
+
+export function assessmentResults(state: AssessmentState, lang: AssessmentLang, hardTarget?: HardTargetOf) {
   const f = { A: state.settings.modulo === 'A' || state.settings.modulo === 'AB', B: state.settings.modulo === 'B' || state.settings.modulo === 'AB' }
   const evaluated = evaluatedEmployees(state)
   const ranked: RankedPerson[] = evaluated
@@ -68,7 +90,19 @@ export function assessmentResults(state: AssessmentState, lang: AssessmentLang) 
       .filter((r) => r.gap > 0.05)
       .sort((a, b) => b.gap - a.gap)
   const allAreas = total ? orgCriticalAreas(state, lang, 50) : []
-  const areasBelow = gapRows(allAreas.map((a) => ({ label: areaLabel(a.area, lang), avg: a.avg })))
+  // L'atteso di ogni area (Decisioni di Roberto del 2026-12-01): non più 7,0 per tutte, ma i
+  // VALORI ATTESI configurati, come media degli attesi delle persone valutate dell'area.
+  const areaExpected = new Map(
+    allAreas.map((a) => {
+      const list = evaluated.filter((e) => e.area === a.area).map((e) => personExpected(e, state, lang, hardTarget))
+      return [a.area, list.length ? round1(list.reduce((n, v) => n + v, 0) / list.length) : ATTESO] as const
+    }),
+  )
+  const expOfArea = (area: string) => areaExpected.get(area) ?? ATTESO
+  const areasBelow = allAreas
+    .map((a) => ({ label: areaLabel(a.area, lang), gap: round1(expOfArea(a.area) - a.avg) }))
+    .filter((r) => r.gap > 0.05)
+    .sort((a, b) => b.gap - a.gap)
   const rolesBelow = total ? gapRows(orgCriticalRoles(state, lang, 50).map((r) => ({ label: roleLabel(r.ruolo, lang), avg: r.avg }))) : []
   const worstSkill = total ? worstCompetenza(state, lang, f) : null
   // La mansione più lontana dentro l'area più lontana: è da lì che si suggerisce di partire.
@@ -134,7 +168,12 @@ export function assessmentResults(state: AssessmentState, lang: AssessmentLang) 
     roleValues: [...(total ? roleValues(state, lang) : new Map<string, number>()).entries()].map(([label, v]) => ({ label, value: Math.round(v) })).sort((a, b) => a.value - b.value),
     /** L'area con il valore espresso più basso, se è sotto l'atteso. */
     /** Il valore espresso per competenza, dalla più lontana dall'atteso («Vedi per competenze», 2026-11-16). */
-    skillValues: [...(total ? skillValues(state, lang) : new Map<string, number>()).entries()].map(([label, v]) => ({ label, value: Math.round(v) })).sort((a, b) => a.value - b.value),
+    skillValues: (() => {
+      const sv = total ? skillValues(state, lang) : { soft: new Map<string, number>(), hard: new Map<string, number>() }
+      const rows = (m: Map<string, number>) => [...m.entries()].map(([label, v]) => ({ label, value: Math.round(v) }))
+      // Le trasversali dalla più lontana dall'atteso; le 5P nell'ordine A…E.
+      return { soft: rows(sv.soft).sort((a, b) => a.value - b.value), hard: rows(sv.hard).sort((a, b) => a.label.localeCompare(b.label)) }
+    })(),
     worstAreaByValue: (() => {
       const w = [...byAreaValue.entries()].map(([label, v]) => ({ label, value: Math.round(v) })).sort((a, b) => a.value - b.value)[0]
       return w && w.value < 100 ? { label: w.label, gap: w.value - 100 } : null
@@ -154,7 +193,7 @@ export function assessmentResults(state: AssessmentState, lang: AssessmentLang) 
     interventi,
     withIntervention,
     withInterventionPct: pct(withIntervention),
-    areas: allAreas.map((a) => ({ label: areaLabel(a.area, lang), avg: a.avg, gap: round1(a.avg - ATTESO) })),
+    areas: allAreas.map((a) => ({ label: areaLabel(a.area, lang), avg: a.avg, expected: expOfArea(a.area), gap: round1(a.avg - expOfArea(a.area)) })),
     /** Quota del colloquio di restituzione sulle persone valutate: lo stesso numero della frase di Dove intervenire. */
     feedbackPct: pct(flows.reduce((n, f) => n + f.withFeedback, 0)),
     mostFrequent: mostFrequent && mostFrequent.count > 0 ? mostFrequent : null,

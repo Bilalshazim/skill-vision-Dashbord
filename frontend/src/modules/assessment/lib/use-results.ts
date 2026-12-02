@@ -1,6 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { assessmentApi } from '@/lib/api/assessment'
 import { isDemoMode } from '@/lib/demo-mode'
+import { CODES, type State5p, expOf, mean, normalizeState } from '@/modules/assessment/gestione5p/model'
 import { useAssessment } from '@/modules/assessment/lib/AssessmentContext'
 import { assessmentResults, type RankedPerson } from '@/modules/assessment/lib/results'
 import { useRoi } from '@/modules/assessment/lib/use-roi'
@@ -14,7 +17,16 @@ export const ASSESSMENT_HOME = '/assessment/home'
 export function useAssessmentResults(slug: string) {
   const { state, lang, ui, company } = useAssessment()
   const res = ui.res
-  const data = useMemo(() => assessmentResults(state, lang), [state, lang])
+  // I VALORI ATTESI del piano 5P (2026-12-01): l'atteso delle competenze professionali di ogni
+  // area è la media delle 25 voci (colonna dell'area, altrimenti Base). Si legge soltanto: lo
+  // stesso documento e la stessa chiave della pagina della Valutazione 5P.
+  const companyId = company?.id ?? null
+  const q5p = useQuery({ queryKey: ['assessment', '5p', companyId], enabled: !!companyId, queryFn: () => assessmentApi.get5p(companyId!), staleTime: 60_000 })
+  const s5 = useMemo(() => (q5p.data?.state ? normalizeState(q5p.data.state as Partial<State5p>) : null), [q5p.data])
+  const data = useMemo(() => {
+    const hardTarget = s5 ? (area: string) => mean(CODES.map((c) => expOf(s5, area, c)?.value ?? null)) : undefined
+    return assessmentResults(state, lang, hardTarget)
+  }, [state, lang, s5])
   const win = res.windows.find((w: { slug: string }) => w.slug === slug)!
   const roi = useRoi()
   const f = { A: state.settings.modulo === 'A' || state.settings.modulo === 'AB', B: state.settings.modulo === 'B' || state.settings.modulo === 'AB' }

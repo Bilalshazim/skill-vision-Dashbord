@@ -65,7 +65,7 @@ export function computeBigFive(emp: Employee, lang: AssessmentLang) {
 export const hasHardSource = (emp: Employee, k: ApexSourceKey) => Object.values((emp.hard || {})[k] || {}).some((v) => (v || 0) > 0)
 /** Ha un voto professionale finale: Responsabile o Peer (l'autovalutazione da sola non basta). */
 export const hasHardFinal = (emp: Employee) => hasHardSource(emp, 'resp') || hasHardSource(emp, 'peer')
-const hasSoft = (emp: Employee) => Object.values(emp.soft || {}).some((s) => (s?.ottenuto || 0) > 0)
+export const hasSoft = (emp: Employee) => Object.values(emp.soft || {}).some((s) => (s?.ottenuto || 0) > 0)
 export function computeHardSummary(emp: Employee, lang: AssessmentLang) {
   const APEX5D_DIMENSIONS = getApex5dDimensions(lang)
   const APEX_SOURCES = [
@@ -362,7 +362,8 @@ export function computeAvgMetric(state: AssessmentState, lang: AssessmentLang, t
  */
 export function evaluatedEmployees(state: AssessmentState): Employee[] {
   const m = state.settings?.modulo
-  return state.employees.filter((e) => (m === 'A' ? hasSoft(e) : m === 'B' ? hasHardFinal(e) : hasSoft(e) || hasHardFinal(e)))
+  // Solo chi è in organico (2026-12-01): un archiviato, anche con i suoi voti, non entra nei risultati.
+  return activeEmployees(state).filter((e) => (m === 'A' ? hasSoft(e) : m === 'B' ? hasHardFinal(e) : hasSoft(e) || hasHardFinal(e)))
 }
 
 /** La data più recente fra quelle che i dati portano (inserimento delle persone, storico delle valutazioni, schede raccolte). `null` se nessun dato ha una data. */

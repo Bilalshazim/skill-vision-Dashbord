@@ -14,7 +14,7 @@ import { useAssessmentResults } from '@/modules/assessment/lib/use-results'
 import { useRoi } from '@/modules/assessment/lib/use-roi'
 
 // 02 · Le perdite invisibili (CLAUDE.md, Fase 6; Decisioni di Roberto del 2026-11-26).
-// 1 · La situazione oggi: le aree, ottenuto contro l'atteso 7,0 tratteggiato, con lo scarto in
+// 1 · La situazione oggi: le aree, ottenuto contro il valore atteso configurato dell'area (2026-12-01), tratteggiato, con lo scarto in
 // fondo alla barra (le persone senza area stanno sotto «Area non indicata»: prima la loro barra
 // non aveva nome). 2 · quattro finestre — Aree, Ruoli, Persone, Competenze — con il dato medio
 // in alto e l'elenco dal peggiore al migliore; Persone elenca solo Da potenziare e Critici.
@@ -54,13 +54,16 @@ export default function PerditeInvisibiliPage() {
               format={fmt1it}
               series={[
                 { key: 'avg', label: res.lossSeries },
-                { key: 'atteso', label: res.lossRef(attesoText), reference: true },
+                { key: 'atteso', label: res.lossRefArea, reference: true },
               ]}
-              rows={data.areas.map((a) => ({ label: a.label, values: { avg: a.avg, atteso: ATTESO } }))}
+              // L'atteso di ogni area è quello configurato (VALORI ATTESI del piano 5P), non più 7,0 per
+              // tutte (Decisioni di Roberto del 2026-12-01): il segno tratteggiato cambia da area ad area.
+              rows={data.areas.map((a) => ({ label: a.label, values: { avg: a.avg, atteso: a.expected } }))}
               highlight={data.worstArea?.label}
               barNote={(label) => {
-                const gap = data.areas.find((a) => a.label === label)?.gap ?? 0
-                return `${gap > 0 ? '+' : gap < 0 ? '−' : ''}${fmt1it(Math.abs(gap))}`
+                const a = data.areas.find((x) => x.label === label)
+                const gap = a?.gap ?? 0
+                return res.lossNote(`${gap > 0 ? '+' : gap < 0 ? '−' : ''}${fmt1it(Math.abs(gap))}`, fmt1it(a?.expected ?? ATTESO))
               }}
             />
           ) : undefined,

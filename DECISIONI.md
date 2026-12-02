@@ -3351,3 +3351,34 @@ Bilal chiede le stesse impostazioni «in ogni scheda»: prese come le quattro pa
 dei risultati di Recruiting e la Panoramica non cambiano (stesso schema, ma nessuno l'ha chiesto). Conseguenza: in Dove
 intervenire lo scenario Base perde il bordo lime fisso chiesto da Roberto il 16/11; resta in evidenza con la cifra più
 grande e si accende sotto il mouse. Da far vedere a Roberto.
+
+## Pulizia dell'anagrafica contro il file di riferimento · 2026-12-02
+Opzioni: (a) solo un importatore più severo, i doppioni di oggi restano; (b) cancellare tutto quello che non è nel file;
+(c) unire i doppioni per nominativo normalizzato e archiviare chi non è nel file. Presa (c): Roberto chiede che i
+record sporchi «vadano ripuliti/archiviati». Un doppione si cancella solo dopo aver passato i suoi dati al dipendente
+che resta; se due righe piene della stessa voce non si possono unire, si archivia. Chi non è nel file si archivia
+(«Mostra archiviati»), mai si cancella. Il dipendente che resta: nome identico, in organico, con più dati, con il
+collegamento ai test, il più vecchio. Un nome sporcato si unisce solo se le parole in più sono di area, mansione,
+qualifica o intestazione e una sola persona del file gli corrisponde. Solo il file completo archivia; il file a 4
+fogli unisce e basta.
+
+## Il valore atteso per area in Le perdite invisibili · 2026-12-02
+L'asse resta la scala da 1 a 10 (è la scala del punteggio); cambia il riferimento tratteggiato, che ora è area per
+area. In CP è la media delle 25 voci dei VALORI ATTESI (colonna dell'area, altrimenti Base) = «Valore atteso» di
+RIEPILOGO AREE; in CT l'atteso delle soft skill delle persone dell'area; in Completo la media dei due, con la regola
+del punteggio. Senza piano 5P vale 7,0. Le finestre Aree · Ruoli · Persone · Competenze tengono la didascalia
+«atteso 7,0»: non chieste.
+
+## Ordinamento degli elenchi · 2026-12-02
+«Per ranking» = dal punteggio più alto, in tutti gli elenchi (Roberto: «punteggio decrescente»). In Dove intervenire
+l'elenco partiva dal più basso: ora parte dal più alto anche lì, e il titolo non dice più l'ordine (lo dice la scelta).
+In ordine alfabetico si ordina per cognome; il numero accanto al nome resta la posizione nel ranking.
+
+## Zone della matrice di classificazione · 2026-12-02
+Quattro quadranti con il confine sull'atteso 7,0 dei due assi (le fasce sono diagonali e non danno «zone»). In alto a
+destra all'apertura. Nella matrice e nell'elenco solo chi ha tutte e due le parti ed è in organico: prima chi non
+aveva le soft skill stava sullo 0 dell'asse e finiva «sotto l'atteso» senza esserlo.
+
+## Archiviati fuori dai risultati · 2026-12-02
+`evaluatedEmployees` contava anche gli archiviati: con la pulizia le persone fuori dal file sarebbero rimaste nei
+grafici. Ora le pagine dei risultati contano solo chi è in organico, come `activeEmployees`.

@@ -28,6 +28,7 @@ import {
   toDbSource,
   writeEmployee,
 } from './shape.js'
+import { applyReconcile, loadRecEmployees, planReconcile } from './reconcile.js'
 
 // Assessment sul server (PROGETTO-ASSESSMENT-SERVER.md §8.4). Tutte le rotte
 // sono per società: /companies/:companyId/... Le risorse si salvano intere,
@@ -119,6 +120,35 @@ assessmentRouter.post('/companies/:companyId/employees/import', requireRole(...W
     )
     await log(req, 'assessment.employees.imported', 'Company', company.id)
     res.json({ employees: body.employees.length, roleProfiles: body.roleProfiles.length })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Pulizia dell'anagrafica contro il file di riferimento (Decisioni di Roberto del 2026-12-01,
+// reconcile.ts): un dipendente per persona del file, riconosciuto per nominativo normalizzato; i
+// doppioni passano i dati e si cancellano, chi non è nel file si archivia se richiesto. Con
+// `dryRun` restituisce solo i conti, per l'anteprima. Tutto in una transazione.
+const reconcileSchema = z.object({
+  people: z.array(z.object({ cognome: z.string().trim().max(200), nome: z.string().trim().max(200) })).min(1).max(5000),
+  context: z.array(z.string().trim().max(200)).max(5000).default([]),
+  archiveOthers: z.boolean().default(false),
+  dryRun: z.boolean().default(false),
+})
+
+assessmentRouter.post('/companies/:companyId/employees/reconcile', requireRole(...WRITE_ROLES), validateBody(reconcileSchema), async (req, res, next) => {
+  try {
+    const company = await companyFor(req)
+    const body = req.body as z.infer<typeof reconcileSchema>
+    const report = await prisma.$transaction(
+      async (tx) => {
+        const plan = planReconcile(await loadRecEmployees(tx, company.id), body.people, body.context)
+        return applyReconcile(tx, company.id, plan, { archiveOthers: body.archiveOthers, dryRun: body.dryRun })
+      },
+      { timeout: 180_000, maxWait: 10_000 },
+    )
+    if (!body.dryRun) await log(req, 'assessment.employees.reconciled', 'Company', company.id, { ...report, mapping: report.mapping.length })
+    res.json(report)
   } catch (err) {
     next(err)
   }

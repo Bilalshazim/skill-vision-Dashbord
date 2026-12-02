@@ -24,6 +24,11 @@ export type ScatterSelection = {
   onRegionChange: (region: ScatterRegion | null) => void
   zones?: { key: string; label: string; region: ScatterRegion }[]
   onZoneHover?: (key: string | null) => void
+  /**
+   * Con le zone a clic (Mappa del capitale umano, 2026-12-01) un clic nel piano sceglie la zona
+   * sotto il puntatore invece di trascinare un'area; la zona scelta è la `region` evidenziata.
+   */
+  onZoneClick?: (key: string) => void
 }
 
 const inRegion = (p: { x: number; y: number }, r: ScatterRegion) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1
@@ -76,9 +81,11 @@ export function ScatterMatrix({
     return groups[i]?.shape ?? SHAPES[Math.max(0, i) % SHAPES.length]
   }
   const ticks = [0, 2, 4, 6, 8, 10].filter((t) => t <= max)
+  // Simboli più grandi con le zone a clic (2026-12-01): si vedono e si prendono meglio.
+  const markerSize = selection?.onZoneClick ? 8 : 5
   return (
     <figure data-slot="scatter-matrix" className={cn('flex flex-col gap-3', className)}>
-      <div className="h-80 w-full">
+      <div className={cn('w-full', selection?.onZoneClick ? 'h-96' : 'h-80')}>
         <ParentSize debounceTime={10}>
           {({ width, height }) => {
             if (width < 40 || height < 40) return null
@@ -186,8 +193,9 @@ export function ScatterMatrix({
                         width={w}
                         height={h}
                         fill="transparent"
-                        className="cursor-crosshair"
+                        className={selection.onZoneClick ? 'cursor-pointer' : 'cursor-crosshair'}
                         onPointerDown={(e) => {
+                          if (selection.onZoneClick) return
                           const p = toData(e)
                           dragStart.current = p
                           e.currentTarget.setPointerCapture(e.pointerId)
@@ -203,6 +211,12 @@ export function ScatterMatrix({
                           selection.onZoneHover?.(zone ? zone.key : null)
                         }}
                         onPointerUp={(e) => {
+                          if (selection.onZoneClick) {
+                            const p = toData(e)
+                            const zone = selection.zones?.find((z) => inRegion(p, z.region))
+                            if (zone) selection.onZoneClick(zone.key)
+                            return
+                          }
                           const a = dragStart.current
                           dragStart.current = null
                           if (!a) return
@@ -217,7 +231,7 @@ export function ScatterMatrix({
                   {points.map((p) => (
                     <path
                       key={p.id}
-                      d={markerPath(shapeOf(p.group), x(Math.max(0, Math.min(max, p.x))), y(Math.max(0, Math.min(max, p.y))), hover === p.id ? 7 : 5)}
+                      d={markerPath(shapeOf(p.group), x(Math.max(0, Math.min(max, p.x))), y(Math.max(0, Math.min(max, p.y))), hover === p.id ? markerSize + 3 : markerSize)}
                       fill={colorOf(p.group)}
                       stroke="var(--chart-background)"
                       strokeWidth={2}

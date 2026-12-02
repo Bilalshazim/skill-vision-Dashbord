@@ -26,12 +26,13 @@ export default function PotenzialePage() {
     return (
       <MetricListCard
         hover
+        sortable
         title={title}
         value={res.countPct(list.length, pctOf(list.length))}
         caption={labels[k]}
-        listTitle={res.listBandHigh(title)}
+        listTitle={title}
         listSub={res.listOpenHint}
-        items={list.map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, meta: r.e.ruolo || r.e.mansione || undefined, value: res.winOutOf10(fmt1it(r.score)), onClick: () => setDrawerId(r.e.id) }))}
+        items={list.map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, sortName: `${r.e.cognome} ${r.e.nome}`, meta: r.e.ruolo || r.e.mansione || undefined, value: res.winOutOf10(fmt1it(r.score)), onClick: () => setDrawerId(r.e.id) }))}
         emptyText={res.nobody}
       />
     )

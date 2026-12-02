@@ -2,6 +2,8 @@ import { List } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { HoverHighlightCard } from '@/components/patterns/HoverHighlightCard'
+import { ListReadingControls } from '@/components/patterns/ListReadingControls'
+import { type ListReading, readList } from '@/lib/read-list'
 import { ModalDialog } from '@/components/patterns/ModalDialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -15,6 +17,8 @@ export type MetricListItem = {
   /** Il valore già scritto con la sua unità: «5,3 /10», «68%». */
   value: string
   onClick?: () => void
+  /** Per l'ordine alfabetico: cognome e nome. Senza, vale `label`. */
+  sortName?: string
 }
 
 // Una finestra con un dato in alto e, sotto, «Vedi elenco» che apre l'elenco ordinato
@@ -32,6 +36,7 @@ export function MetricListCard({
   seeLabel = 'Vedi elenco',
   emptyText,
   hover = false,
+  sortable = false,
   className,
 }: {
   title: string
@@ -46,9 +51,15 @@ export function MetricListCard({
   emptyText: string
   /** Bordo lime al passaggio del mouse, come le altre finestre delle pagine dei risultati. */
   hover?: boolean
+  /** La scelta «Ordine alfabetico / Ranking» sopra l'elenco (2026-12-01): le righe arrivano nell'ordine del ranking. */
+  sortable?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [reading, setReading] = useState<ListReading>('rank')
+  // Il numero accanto al nome resta la posizione nel ranking, anche in ordine alfabetico.
+  const rankOf = new Map(items.map((it, i) => [it.id, i + 1]))
+  const shown = sortable ? readList(items, reading, { sortName: (it) => it.sortName ?? it.label }) : items
   const body = (
     <>
       <p className="label-mono text-muted-foreground">{title}</p>
@@ -75,11 +86,12 @@ export function MetricListCard({
       )}
       {open ? (
         <ModalDialog title={listTitle} sub={listSub} onClose={() => setOpen(false)}>
+          {sortable ? <ListReadingControls className="mb-3" value={reading} onChange={setReading} /> : null}
           <ol className="flex flex-col">
-            {items.map((it, i) => {
+            {shown.map((it) => {
               const row = (
                 <>
-                  <span className="w-8 shrink-0 font-mono text-app-small text-muted-foreground tabular-nums">{i + 1}</span>
+                  <span className="w-8 shrink-0 font-mono text-app-small text-muted-foreground tabular-nums">{rankOf.get(it.id)}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-app-body text-foreground">{it.label}</span>
                     {it.meta ? <span className="truncate text-app-caption text-muted-foreground">{it.meta}</span> : null}

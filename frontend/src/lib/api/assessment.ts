@@ -21,6 +21,19 @@ export type AssessmentImportReport = {
   skipped: { what: string; id: string; reason: string }[]
 }
 
+/** I conti della pulizia dell'anagrafica (backend reconcile.ts). */
+export type ReconcileReport = {
+  people: number
+  matched: number
+  unmatched: number
+  merged: number
+  archivedDups: number
+  renamed: number
+  restored: number
+  archivedOthers: number
+  mapping: { from: string; to: string }[]
+}
+
 /** Il link del valutatore esterno: solo ciò che serve al modulo. */
 export type PublicEvaluation =
   | { status: 'completed'; completedAt: string | null }
@@ -53,6 +66,9 @@ export const assessmentApi = {
   /** L'importazione dell'anagrafica da Excel: tutto in una transazione, o niente (Decisioni di Roberto del 2026-11-12). */
   importEmployees: (companyId: string, employees: Employee[], roleProfiles: { roleName: string; profile: RoleProfile }[]) =>
     apiPost<{ employees: number; roleProfiles: number }>(`${base(companyId)}/employees/import`, { employees: employees.map((e) => ({ clientId: e.id, data: e })), roleProfiles }),
+  /** Pulizia dell'anagrafica contro il file di riferimento (2026-12-01): un dipendente per persona, doppioni uniti, gli altri archiviati se richiesto. */
+  reconcileEmployees: (companyId: string, body: { people: { cognome: string; nome: string }[]; context: string[]; archiveOthers: boolean; dryRun: boolean }) =>
+    apiPost<ReconcileReport>(`${base(companyId)}/employees/reconcile`, body),
   putPeriod: (companyId: string, p: EvalPeriod) => apiPut<EvalPeriod>(`${base(companyId)}/periods/${id(p.id)}`, p),
   deletePeriod: (companyId: string, periodId: string) => apiDelete<void>(`${base(companyId)}/periods/${id(periodId)}`),
   putRoleProfile: (companyId: string, roleName: string, r: RoleProfile) => apiPut<RoleProfile>(`${base(companyId)}/role-profiles/${id(roleName)}`, r),

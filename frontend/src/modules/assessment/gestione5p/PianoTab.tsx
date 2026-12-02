@@ -45,8 +45,8 @@ import { useAssessment } from '@/modules/assessment/lib/AssessmentContext'
 import { type PickItem, PersonPicker } from '@/modules/assessment/gestione5p/PersonPicker'
 import { type Simulation, isSimulationWorkbook, readSimulation, simulationEmployees } from '@/modules/assessment/gestione5p/simulation'
 import { addNewEmployee } from '@/modules/assessment/lib/new-employee'
-import { errorReason } from '@/modules/assessment/lib/server-sync'
-import { assessmentApi } from '@/lib/api/assessment'
+import { errorReason, fromServer } from '@/modules/assessment/lib/server-sync'
+import { assessmentApi, type ReconcileReport } from '@/lib/api/assessment'
 import { fmtDec } from '@/lib/format'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -137,6 +137,24 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
         toast(r.error)
         return
       }
+      // Un nominativo, un dipendente (2026-12-01): prima di collegare le persone del piano, il
+      // server unisce i doppioni già in anagrafica per nominativo normalizzato. Chi non è nel
+      // piano resta com'è: un piano può riguardare solo una parte dell'azienda.
+      const planPeople = people(r.state)
+      if (activeCompany && !r.state.demo && planPeople.length) {
+        try {
+          await assessmentApi.reconcileEmployees(activeCompany.id, {
+            people: planPeople.map((p) => ({ cognome: p.cog, nome: p.nom })),
+            context: [...new Set(planPeople.flatMap((p) => [p.gruppo, p.mans]).filter(Boolean))],
+            archiveOthers: false,
+            dryRun: false,
+          })
+          await queryClient.invalidateQueries({ queryKey: ['assessment', 'state', activeCompany.id] })
+        } catch (err) {
+          toast(`Importazione non riuscita: ${errorReason(err, ui.serverOffline)}. Il piano non è cambiato.`)
+          return
+        }
+      }
       update(() => r.state)
       const L = r.state.log as PlanLog
       toast(`Piano importato: ${plural(people(r.state).length, 'persona', 'persone')}${L.verify.length ? ` · ${L.verify.length} nomi da verificare` : ''}${L.unknown.length ? ` · ${L.unknown.length} nomi non riconosciuti` : ''}`)
@@ -147,9 +165,24 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
   // Anteprima (nessun salvataggio), poi conferma: i dipendenti con i voti professionali vanno sul
   // server tutti insieme, si rilegge l'anagrafica e solo allora si sostituisce il documento 5P con
   // le persone già collegate, così il collegamento automatico non crea doppioni.
+  // Il file è la base di riferimento dell'anagrafica (Decisioni di Roberto del 2026-12-01): prima
+  // dell'importazione il server unisce i doppioni per nominativo normalizzato, corregge i nomi
+  // sporcati da caricamenti sbagliati e archivia chi non è nel file. L'anteprima mostra i conti
+  // senza toccare niente.
   async function importSimulation(sim: Simulation) {
+    if (!activeCompany) return
     const r = sim.report
-    const emps = simulationEmployees(assessment, sim, addNewEmployee)
+    const rec = {
+      people: sim.people.map((p) => ({ cognome: p.cog, nome: p.nom })),
+      context: [...new Set(sim.people.flatMap((p) => [p.area, p.ruolo, p.qualifica]).filter(Boolean))],
+      archiveOthers: true,
+    }
+    let clean: ReconcileReport
+    try {
+      clean = await assessmentApi.reconcileEmployees(activeCompany.id, { ...rec, dryRun: true })
+    } catch (err) {
+      return toast(`Anteprima non riuscita: ${errorReason(err, ui.serverOffline)}. Niente è stato salvato.`)
+    }
     const f1 = (v: number | null) => (v == null ? '–' : fmtDec(v, 2))
     const ok = await confirm({
       title: 'Importare la simulazione completa?',
@@ -165,15 +198,36 @@ export function PianoTab({ state, update, toast, onGo }: { state: State5p; updat
           </span>
           {r.onlySelf.length ? <span>{plural(r.onlySelf.length, 'persona ha', 'persone hanno')} solo l’autovalutazione e nessun voto finale: {r.onlySelf.join(', ')}.</span> : null}
           {r.problems.length ? <span>Da controllare: {r.problems.slice(0, 5).join(' · ')}{r.problems.length > 5 ? ` e altri ${r.problems.length - 5}` : ''}.</span> : null}
+          {clean.merged || clean.renamed || clean.archivedOthers || clean.restored ? (
+            <span>
+              Pulizia dell’anagrafica:{' '}
+              {[
+                clean.merged ? `${plural(clean.merged, 'doppione unito', 'doppioni uniti')} al dipendente che resta` : '',
+                clean.renamed ? plural(clean.renamed, 'nome corretto', 'nomi corretti') : '',
+                clean.restored ? `${plural(clean.restored, 'persona del file torna', 'persone del file tornano')} in organico` : '',
+                clean.archivedOthers ? `${plural(clean.archivedOthers, 'persona non presente nel file archiviata', 'persone non presenti nel file archiviate')} (si ritrovano con «Mostra archiviati»)` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              .
+            </span>
+          ) : null}
           <span>
-            Piano, schede raccolte e valori attesi di oggi vengono sostituiti. In Anagrafica: {plural(emps.creates.length, 'persona nuova', 'persone nuove')}, {plural(emps.updates.length, 'aggiornata', 'aggiornate')} con area, mansione e voti professionali; le altre persone non cambiano.
+            Piano, schede raccolte e valori attesi di oggi vengono sostituiti. In Anagrafica: {plural(r.people, 'persona', 'persone')}, una per nominativo,
+            {' '}{plural(Math.max(0, r.people - clean.matched), 'nuova', 'nuove')}, le altre aggiornate con area, mansione e voti professionali.
           </span>
         </span>
       ),
     })
-    if (!ok || !activeCompany) return
+    if (!ok) return
     setBusy(true)
     try {
+      // Prima la pulizia, poi l'anagrafica riletta dal server: le persone si collegano ai
+      // dipendenti rimasti, non ai doppioni appena uniti.
+      await assessmentApi.reconcileEmployees(activeCompany.id, { ...rec, dryRun: false })
+      const server = await assessmentApi.state(activeCompany.id)
+      const fresh = { ...assessment, employees: fromServer(server, activeCompany.name, 'AB').state.employees }
+      const emps = simulationEmployees(fresh, sim, addNewEmployee)
       await assessmentApi.importEmployees(activeCompany.id, [...emps.creates, ...emps.updates], emps.roleProfiles)
       await queryClient.invalidateQueries({ queryKey: ['assessment', 'state', activeCompany.id] })
       // Il documento 5P si sostituisce solo quando l'anagrafica riletta contiene tutti i dipendenti

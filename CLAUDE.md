@@ -49,7 +49,7 @@ Ogni schermata si compone da una libreria unica — primitive shadcn, pattern
 condivisi, componenti di dominio — e nessuna pagina porta stile proprio. Il
 nuovo sviluppo, finita la conversione, riparte da quella libreria.
 
-Ne discendono due lavori, che si tengono:
+Ne discono due lavori, che si tengono:
 
 1. **La libreria di componenti**, su tre livelli (Fase 3), vincolata ai token
    del sistema, con shadcn/ui per le primitive e Bklit UI per i grafici.
@@ -952,10 +952,10 @@ aperte» nell'intestazione, come nell'Imbuto.
 
 | Sezione | Assessment | Recruiting |
 |---|---|---|
-| Stato attuale | punteggio complessivo contro benchmark, su 10 → **Gauge** con il benchmark scritto e la sparkline mag–ott (il dato c'è: Andamento punteggio organizzativo); copertura mansioni → **Ring**; persone valutate su anagrafica → **Ring**; persone critiche → numero e quota  | CV ricevuti → numero; CV in linea con il profilo → **Ring**; test completati su inviati → **Ring**; colloqui in programma → numero |
-| Da fare adesso | colloqui di restituzione da fare (Piani di sviluppo); schede 5P da inviare e valutazioni da raccogliere; persone critiche da seguire. Formazione, Coaching e Riorganizzazione **non** stanno qui: sono nel piano d'azione  | CV da valutare; link al test da inviare; test completati da leggere; colloqui da fissare. Ogni riga porta alla pagina dove si fa |
-| In programma | **da verificare**: oggi non risultano date in Assessment (Piani di sviluppo non ha scadenze). Se non ci sono, la sezione non c'è — non si inventa un calendario  | prossimi colloqui per data (esiste già) |
-| Dove guardare | distribuzione per fascia, con le persone (regola "Una fascia dice chi c'è dentro") → Valori Complessivi; aree e mansioni sotto il benchmark → Competenze; **Andamento punteggio organizzativo** a riga intera, area in inchiostro  | i cinque stati della candidatura → **Funnel** compatto, link all'Imbuto di selezione; candidati per fascia di idoneità → Candidati per fascia |
+| Stato attuale | punteggio complessivo contro benchmark, su 10 → **Gauge** con il benchmark scritto e la sparkline mag–ott (il dato c'è: Andamento punteggio organizzativo); copertura mansioni → **Ring**; persone valutate su anagrafica → **Ring**; persone critiche → numero e quota | CV ricevuti → numero; CV in linea con il profilo → **Ring**; test completati su inviati → **Ring**; colloqui in programma → numero |
+| Da fare adesso | colloqui di restituzione da fare (Piani di sviluppo); schede 5P da inviare e valutazioni da raccogliere; persone critiche da seguire. Formazione, Coaching e Riorganizzazione **non** stanno qui: sono nel piano d'azione | CV da valutare; link al test da inviare; test completati da leggere; colloqui da fissare. Ogni riga porta alla pagina dove si fa |
+| In programma | **da verificare**: oggi non risultano date in Assessment (Piani di sviluppo non ha scadenze). Se non ci sono, la sezione non c'è — non si inventa un calendario | prossimi colloqui per data (esiste già) |
+| Dove guardare | distribuzione per fascia, con le persone (regola "Una fascia dice chi c'è dentro") → Valori Complessivi; aree e mansioni sotto il benchmark → Competenze; **Andamento punteggio organizzativo** a riga intera, area in inchiostro | i cinque stati della candidatura → **Funnel** compatto, link all'Imbuto di selezione; candidati per fascia di idoneità → Candidati per fascia |
 
 Stati vuoti: con i dati veri si parte da zero, quindi ogni sezione ha il suo
 EmptyState che dice cosa comparirà e come (per esempio "Nessun test
@@ -1371,7 +1371,7 @@ Valgono sopra quanto scritto prima in questa fase, dove non coincidono. Le parti
 
 - **Intervista**: si passa da una domanda all'altra senza dover rispondere alla precedente. Le domande senza risposta restano segnate come tali nel riepilogo. (*Il 2026-11-09 esteso alle sottodomande, con punteggio e impaginazione nuovi: vedi «Decisioni del 2026-11-09». Dal 2026-11-12 l'impaginazione torna com'era prima del 7/11: vedi «Decisioni di Roberto del 2026-11-12».*)
 - **Dati aziendali** diventano la prima sezione dell'Intervista, prima delle domande. La voce «Dati aziendali» esce dal menu; i link «Vai a Dati aziendali» portano a quella sezione. Il caricamento del bilancio e i campi a mano non cambiano. (*Superato il 2026-11-12: Dati aziendali torna una pagina sua, con campi nuovi; vedi «Decisioni di Roberto del 2026-11-12».*)
-- **Panoramica**: oggi resta su «Caricamento dei dati di Assessment…» per circa 5 secondi. Va ridotto; se un blocco è lento, gli altri compaiono subito. Gli euro dicono «In attesa dei dati di bilancio», come nelle altre pagine, non «In attesa della formula».
+- **Panoramica**: oggi resta su «Caricamento dei dati di Assessment…» per circa 5 secondi. Va ridotto; se un blocco è lento, gli altri compaiono subito. Gli euro dicevano «In attesa dei dati di bilancio», come nelle altre pagine, non «In attesa della formula».
 
 **Grafici aggregati (regola generale)**
 
@@ -1671,6 +1671,44 @@ Valgono sopra tutte le sezioni precedenti, dove non coincidono. Richiesta dirett
 
 - L'effetto di illuminazione del **bordino giallo/lime al passaggio del mouse** (`hover:border-primary` / token semantico d'accento verificato in chiaro e scuro) va esteso **a tutte le finestre/card dell'intera applicazione, ovunque, compreso tutto il modulo Recruiting** (utile nelle dimostrazioni al cliente per evidenziare il riquadro su cui si sta puntando).
 - *Nota di conformità*: registrare in `DECISIONI.md` l'eccezione chiesta dal cliente rispetto alla regola della Fase 5 che limitava `hover:border-primary` alle sole card cliccabili.
+
+#### Decisioni di Roberto del 2026-12-01 · Ordinamento, pulizia Anagrafica e Matrice del Capitale Umano
+
+Valgono sopra tutte le sezioni precedenti, dove non coincidono. Richieste dirette del cliente a seguito della verifica sui dati di simulazione (`IL PIU DETTAGLIATO COMPETENZE_PROFESSIONALI_.xlsx`).
+
+**Anagrafica**
+
+- **Rimozione del ruolo accanto al nome**: nell'elenco dell'Anagrafica, attualmente il ruolo del dipendente compare prima del nome. Il ruolo non deve apparire accanto/prima del nome: va mostrato esclusivamente il nominativo del dipendente.
+- **Deduplicazione nominativi e integrità dell'importazione Excel**: in produzione risultavano 261 nominativi a causa di righe duplicate e residui di precedenti caricamenti errati, a fronte dei 122 dipendenti effettivi del foglio Excel. L'importatore Excel (`ELENCO NOMINATIVI`, `VALUTATORI DIRIGENTI`, `VALUTATORI PEER (Colleghi)`, `AUTOVALUTAZIONI`, `VALORI ATTESI`, `VALUTAZIONI`) è la base di riferimento per i caricamenti delle aziende clienti: deve effettuare upsert pulito per società + nominativo normalizzato senza mai generare doppioni, e i record duplicati/sporchi esistenti su Acme Corp vanno ripuliti/archiviati.
+
+**Il valore**
+
+- **Modalità di ricerca e ordinamento sopra l'elenco delle persone**: inserire tre controlli sopra l'elenco dei dipendenti valutati:
+  1. **Ordine alfabetico** (A–Z);
+  2. **Per ranking** (punteggio decrescente);
+  3. **Per nominativo** (campo di ricerca testuale per filtrare per nome).
+- **Separazione competenze e 5P**: nell'elenco delle competenze, separare chiaramente le **Competenze trasversali** dalle **Competenze professionali**, e mantenere separate le **5P** (`A · Professionalità`, `B · Performance`, `C · Predisposizione`, `D · Pensiero`, `E · Potenziale`).
+
+**Le perdite invisibili**
+
+- **Riferimento sul grafico al Valore atteso**: nel grafico delle perdite invisibili, al posto della scala/soglia fissa a `10` va utilizzato il **Valore atteso** configurato (dai `VALORI ATTESI` dell'azienda/area/competenza), così da rappresentare correttamente lo scostamento rispetto all'obiettivo atteso.
+
+**Il potenziale**
+
+- **Scelta della lettura sopra gli elenchi**: sopra i nominativi, sia per **ALTO POTENZIALE** sia per **NELLA NORMA**, aggiungere il selettore con due modalità di ordinamento:
+  1. **Ordine alfabetico**;
+  2. **Ranking**.
+
+**Dove intervenire**
+
+- **Scelta della lettura sopra gli elenchi**: sopra i nominativi, sia per **PERSONALE DA POTENZIARE** sia per **PERSONALE COMPLESSO**, aggiungere il selettore con due modalità di ordinamento:
+  1. **Ordine alfabetico**;
+  2. **Ranking**.
+
+**Mappa del capitale umano · Matrice di classificazione**
+
+- **Indicatori più grandi**: aumentare le dimensioni dei simboli (triangoli, cerchietti e quadrati) che rappresentano le persone nella *Matrice di classificazione* per renderli chiaramente visibili e selezionabili.
+- **Evidenziazione zona in alto a destra ed elenco dinamico**: evidenziare visivamente una zona della matrice — in particolare il quadrante/zona **in alto a destra** (migliori risorse / top performer, selezionato di default ma con possibilità di selezionare anche le altre zone) — mostrando subito l'elenco strutturato delle persone appartenenti a quella zona.
 
 
 ### Fase 7 — Verifica

@@ -12,12 +12,15 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Badge } from '@/components/ui/badge'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ScatterMatrix } from '@/components/patterns/ScatterMatrix'
+import { DataTable } from '@/components/patterns/DataTable'
+import { type ScatterRegion, ScatterMatrix } from '@/components/patterns/ScatterMatrix'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TrendChart } from '@/components/patterns/TrendChart'
 import { EmployeeDrawer } from '@/modules/assessment/components/EmployeeDrawer'
 import { Icon } from '@/modules/assessment/components/Icon'
 import { useAssessment, useTopbarActions } from '@/modules/assessment/lib/AssessmentContext'
-import { bothActive, classifyPopulation, computeHardSummary, computeSoftSummary, primaryScore, primaryScoreLabel, tierFor } from '@/modules/assessment/lib/calculations'
+import { bothActive, classifyPopulation, computeHardSummary, computeSoftSummary, hasHardFinal, hasSoft, primaryScore, primaryScoreLabel, tierFor } from '@/modules/assessment/lib/calculations'
+import { ATTESO } from '@/modules/assessment/lib/results'
 import { fmt1, fmt1csv, fmt1it, getTierDefs, round1 } from '@/modules/assessment/lib/legacy-utils'
 import { TIER_BAND_TONE, TIER_COLORS, TIER_ORDER, type TierKey, tierDescription, tierLabels } from '@/modules/assessment/lib/tier-display'
 import { CSV_TYPE, downloadText } from '@/lib/download'
@@ -33,6 +36,20 @@ import { CSV_TYPE, downloadText } from '@/lib/download'
 // rest of the app's demo data is also a fixed illustrative snapshot.
 const ANDAMENTO_SOFT = [6.1, 6.2, 6.1, 6.3, 6.3, 6.4]
 const ANDAMENTO_HARD = [6.0, 6.1, 6.3, 6.2, 6.4, 6.5]
+
+// Le quattro zone della matrice (Decisioni di Roberto del 2026-12-01), con il confine sull'atteso
+// 7,0 dei due assi. In alto a destra le persone sopra l'atteso in tutte e due: la zona scelta
+// all'apertura. Una persona sta in una zona sola: sul confine conta la zona più alta.
+type ZoneKey = 'tr' | 'tl' | 'br' | 'bl'
+const ZONE_ORDER: ZoneKey[] = ['tr', 'tl', 'br', 'bl']
+const EDGE = ATTESO - 1e-9
+const ZONES: Record<ZoneKey, ScatterRegion> = {
+  tr: { x0: ATTESO, y0: ATTESO, x1: 10, y1: 10 },
+  tl: { x0: 0, y0: ATTESO, x1: EDGE, y1: 10 },
+  br: { x0: ATTESO, y0: 0, x1: 10, y1: EDGE },
+  bl: { x0: 0, y0: 0, x1: EDGE, y1: EDGE },
+}
+const zoneOf = (x: number, y: number): ZoneKey => (y >= ATTESO ? (x >= ATTESO ? 'tr' : 'tl') : x >= ATTESO ? 'br' : 'bl')
 
 function exportValoreCsv(rows: { e: { cognome: string; nome: string; area: string; ruolo: string }; soft: number; hard: number; combined: number; tier: { label: string } }[], csvHeader: string) {
   let csv = csvHeader + '\n'
@@ -67,6 +84,11 @@ export default function AssessmentValorePage() {
     [state, lang],
   )
   const colors = TIER_COLORS
+  // Nella matrice solo chi ha tutte e due le parti: senza una delle due il punto starebbe sullo 0
+  // dell'asse e la persona finirebbe in una zona che non è la sua.
+  const matrixRows = useMemo(() => rows.filter((r) => !r.e.archived && hasSoft(r.e) && hasHardFinal(r.e)), [rows])
+  const [zone, setZone] = useState<ZoneKey>('tr')
+  const zoneRows = matrixRows.filter((r) => zoneOf(r.soft, r.hard) === zone)
   const labels = tierLabels(ui)
 
   // "Vedi tutte" di una fascia filtra l'elenco per dipendente (`?fascia=`,
@@ -181,10 +203,46 @@ export default function AssessmentValorePage() {
             xLabel={ui.moduleASoft}
             yLabel={ui.moduleBHard}
             groups={TIER_DEFS.map((t) => ({ key: t.key, label: t.label, color: colors[t.key as TierKey] }))}
-            points={rows.map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, x: r.soft, y: r.hard, group: r.tier.key }))}
+            points={matrixRows.map((r) => ({ id: r.e.id, label: `${r.e.nome} ${r.e.cognome}`, x: r.soft, y: r.hard, group: r.tier.key }))}
             thresholds={TIER_DEFS.filter((t) => t.min > 0).map((t) => ({ value: t.min, label: t.label }))}
             onPointClick={setDrawerId}
+            selection={{
+              region: ZONES[zone],
+              onRegionChange: () => {},
+              zones: ZONE_ORDER.map((k) => ({ key: k, label: ui.valoreZoneShort[k], region: ZONES[k] })),
+              onZoneClick: (k) => setZone(k as ZoneKey),
+            }}
           />
+          {/* L'elenco delle persone della zona scelta, subito sotto la matrice: dal punteggio più alto; un clic apre la scheda. */}
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+            <div className="flex flex-col gap-2">
+              <span className="label-mono text-muted-foreground">{ui.valoreZonesLabel}</span>
+              <ToggleGroup type="single" aria-label={ui.valoreZonesLabel} value={zone} onValueChange={(v) => v && setZone(v as ZoneKey)} className="flex-wrap">
+                {ZONE_ORDER.map((k) => (
+                  <ToggleGroupItem key={k} value={k}>
+                    {ui.valoreZoneShort[k]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <p className="text-app-small text-muted-foreground">{ui.valoreZoneHint}</p>
+            </div>
+            <p className="text-app-body font-semibold text-foreground">{ui.valoreZoneList(ui.valoreZones[zone], zoneRows.length)}</p>
+            <DataTable
+              rows={zoneRows}
+              getRowId={(r) => r.e.id}
+              rowLabel={(r) => `${r.e.nome} ${r.e.cognome}`}
+              onRowClick={(r) => setDrawerId(r.e.id)}
+              empty={<p className="text-app-small text-muted-foreground">{ui.valoreZoneEmpty}</p>}
+              columns={[
+                { key: 'name', header: ui.colEmployee, cell: (r) => `${r.e.nome} ${r.e.cognome}` },
+                { key: 'area', header: ui.colArea, emphasis: 'muted', cell: (r) => r.e.area || '—' },
+                { key: 'role', header: ui.colRole, emphasis: 'muted', truncate: 'md', cell: (r) => r.e.ruolo || r.e.mansione || '—' },
+                { key: 'soft', header: ui.colSoftA, nowrap: true, cell: (r) => <span className="font-mono tabular-nums">{fmt1it(r.soft)}</span> },
+                { key: 'hard', header: ui.colHardB, nowrap: true, cell: (r) => <span className="font-mono tabular-nums">{fmt1it(r.hard)}</span> },
+                { key: 'tier', header: ui.colClassification, nowrap: true, cell: (r) => <Badge tone={TIER_BAND_TONE[r.tier.key as TierKey]} dot>{r.tier.label}</Badge> },
+              ]}
+            />
+          </div>
         </Card>
       ) : null}
 

@@ -103,7 +103,7 @@ export function createApp() {
   // L'importazione dell'anagrafica manda tutte le persone insieme: un limite suo. Anche il documento
   // della Valutazione 5P: con le schede raccolte di un'azienda intera supera i 2 MB.
   const importBody = express.json({ limit: '20mb' })
-  const bigBody = (p: string) => p.endsWith('/employees/import') || p.endsWith('/valutazione-5p')
+  const bigBody = (p: string) => p.endsWith('/employees/import') || p.endsWith('/employees/reconcile') || p.endsWith('/valutazione-5p')
   app.use((req, res, next) => (req.path.startsWith('/api/v1/recruiting-store') ? next() : bigBody(req.path) ? importBody(req, res, next) : jsonBody(req, res, next)))
 
   app.use('/health', healthRouter)
