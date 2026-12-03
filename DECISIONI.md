@@ -3382,3 +3382,9 @@ aveva le soft skill stava sullo 0 dell'asse e finiva «sotto l'atteso» senza es
 ## Archiviati fuori dai risultati · 2026-12-02
 `evaluatedEmployees` contava anche gli archiviati: con la pulizia le persone fuori dal file sarebbero rimaste nei
 grafici. Ora le pagine dei risultati contano solo chi è in organico, come `activeEmployees`.
+
+## Protezione dalla traduzione del browser · 2026-12-03
+Opzioni: (a) `translate="no"` sull'app, che blocca la traduzione; (b) avvolgere ogni testo dinamico in uno `<span>`, centinaia di
+punti; (c) la protezione su `Node.prototype.removeChild/insertBefore` indicata da React. Presa la (c): chi usa la traduzione
+continua a poterla usare, e nessuna pagina va toccata. Costo: un errore DOM vero su quei due metodi non lancia più
+(succede solo con nodi già spostati, cioè proprio il caso della traduzione).

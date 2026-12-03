@@ -190,6 +190,21 @@ Roberto: `BACKEND-ONLY-PLAN.md`. Ramo `server-only`.
 
 ## Registro
 
+## 2026-12-03 — Pagine che cadevano con la traduzione del browser (Bilal)
+
+- [x] **Causa**: Google Traduttore / «Traduci» del browser sostituiscono i nodi di testo con `<font>`; al cambio di pagina React
+      prova a togliere o inserire accanto a nodi che non sono più lì → `NotFoundError` su `removeChild` / `insertBefore` → ErrorBoundary
+      («Questa pagina non si è aperta»). Riprodotto in locale simulando la traduzione: 6 crash su 23 cambi di pagina
+      (Il valore, Il potenziale, Confronta persone, Soft overview, Hard overview, Chi è più adatto?).
+- [x] **Rimedio**: `frontend/src/lib/translation-guard.ts`, installato in `main.tsx` prima di React (rimedio indicato da React,
+      facebook/react#11538): se il nodo non è più figlio del genitore, removeChild si salta e insertBefore aggiunge in fondo.
+      Senza traduzione il comportamento non cambia. Dopo: 0 crash sulle stesse 23 rotte (14 Assessment, 9 Recruiting) e dopo ricarica.
+- [x] **Lingua interna**: non c'è un selettore IT/EN (`useSharedLang` restituisce sempre 'it', cap. 7 «solo italiano»); nessuna
+      chiamata al server usa la lingua (niente Accept-Language né navigator.language). Niente da salvare in localStorage.
+- [ ] Limite noto della traduzione del browser: un testo che React aggiorna dopo la traduzione può restare nella versione
+      tradotta vecchia finché non si cambia pagina. Non rompe niente; la soluzione vera è la traduzione dell'app (fuori da questo giro).
+- [x] tsc, lint (solo avvisi già presenti), test 13/13, build, audit pulito.
+
 ## 2026-12-02 — Decisioni di Roberto del 2026-12-01: pulizia dell'anagrafica, ordinamento, atteso per area, matrice (Bilal)
 
 - [x] **Anagrafica · un nominativo, un dipendente.** Nuova rotta `POST …/employees/reconcile` (`backend/src/modules/
